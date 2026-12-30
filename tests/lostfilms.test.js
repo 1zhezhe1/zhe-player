@@ -31,3 +31,8 @@ test('missing player gives no episodes', async () => {
   ZP.http.getText = async () => '<h1>x</h1>';
   assert.deepStrictEqual(await A.episodes('x'), []);
 });
+
+test('a trailer in place of the player is not an episode', async () => {
+  ZP.http.getText = async () => '<div class="playerCode"><iframe src="https://www.youtube.com/embed/x"></iframe></div>';
+  await assert.rejects(ZP.sources().find(s => s.id === 'lostfilms').episodes('1-x'), {code: 'TRAILER'});
+});

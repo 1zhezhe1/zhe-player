@@ -89,8 +89,9 @@
       if (!current()) return;
       mine.episodes = [];
       mine.error = e.code === 'CHALLENGE' ? 'Сайт требует проверку браузера — из приложения не открыть'
-        : e.code === 'PLAYER' ? 'Плеер этого тайтла привязан к сайту — из приложения не открыть' : 'Не удалось загрузить серии';
-      if (e.code === 'PLAYER') mine.empty[sourceId] = true;
+        : e.code === 'PLAYER' ? 'Плеер этого тайтла привязан к сайту — из приложения не открыть'
+        : e.code === 'TRAILER' ? 'Серии ещё не вышли: на сайте только трейлер' : 'Не удалось загрузить серии';
+      if (e.code === 'PLAYER' || e.code === 'TRAILER') mine.empty[sourceId] = true;
       draw();
       fallback(mine);
     });

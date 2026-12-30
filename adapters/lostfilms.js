@@ -40,6 +40,8 @@
     var src = first(html, /class="playerCode">\s*<iframe[^>]*\ssrc="([^"]+)"/);
     if (!src) return [];
     src = absolute(src.replace(/&amp;/g, '&'));
+    // у невышедших сезонов на месте плеера трейлер: это не серия
+    if (/youtube|youtu\.be/.test(src)) { var e = new Error('только трейлер'); e.code = 'TRAILER'; throw e; }
     var voice = text(info(html, 'Перевод')) || 'Озвучка сайта';
     var s = season(text(first(html, /<h1[^>]*>([\s\S]*?)<\/h1>/))) || parseInt(first(src, /season=(\d+)/), 10) || null;
     var list = first(html, /id="rl-lenta-bottom">([\s\S]*?)<\/div>\s*<\/div>/);
