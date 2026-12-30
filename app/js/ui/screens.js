@@ -80,6 +80,7 @@
     section(main, 'Продолжить просмотр', ui.store.continueList().filter(inCategory), 'row');
     var bar = el('div', 'btns'), n = activeFilters();
     button(bar, 'filters', n ? '☰ Фильтры (' + n + '): ' + filters.genres.concat(filters.year, filters.type, filters.sort ? 'по рейтингу' : '').filter(Boolean).join(', ') : '☰ Фильтры', n > 0, openFilters);
+    if (ui.sourcesFor(category).some(function (a) { return a.schedule; })) button(bar, 'schedule', '☷ Расписание', false, function () { ui.go('schedule'); });
     if (f.errors.length) button(bar, 'retry', 'Не загрузилось: ' + f.errors.join(', ') + ' — Повторить', false, function () { f.errors = []; if (n) applyFilters(category); else loadMore(category); });
     main.appendChild(bar);
     if (!n) collections(main, category);
@@ -87,18 +88,52 @@
     section(main, 'Все релизы', list.slice(0, shown), 'grid');
     if (!list.length) main.appendChild(el('h2', '', f.loading ? 'Загружаю…' : 'Ничего не найдено'));
   }
-  // подборки есть у источника-описания (TMDB); загружаются один раз на раздел
+  // подборки источников (онгоинги, популярное за неделю); загружаются один раз на раздел
   function collections(main, category) {
-    var f = feed(category), source = ui.sourcesFor(category).filter(function (a) { return a.collections; })[0];
-    if (!source) return;
+    var f = feed(category);
     if (!f.rows) {
       f.rows = [];
-      source.collections(category).then(function (rows) {
-        f.rows = rows.map(function (r) { return {title: r.title, items: ui.tag(source.id, r.items)}; });
-        if (ui.view === category) ui.redraw();
-      }, function () {});
+      ui.sourcesFor(category).forEach(function (source) {
+        if (!source.collections) return;
+        source.collections(category).then(function (rows) {
+          f.rows = f.rows.concat(rows.map(function (r) { return {title: r.title, items: ui.tag(source.id, r.items)}; }));
+          if (ui.view === category) ui.redraw();
+        }, function () {});
+      });
     }
     f.rows.forEach(function (r) { section(main, r.title, ui.store.visible(r.items), 'row'); });
+  }
+
+  // расписание выхода серий по дням, начиная с сегодняшнего
+  var week = null;
+  function drawSchedule(main) {
+    var source = ui.sourcesFor('anime').filter(function (a) { return a.schedule; })[0];
+    if (!source) return main.appendChild(el('h2', '', 'Расписания нет'));
+    if (!week) {
+      week = 'loading';
+      source.schedule().then(function (days) { week = days; }, function () { week = 'error'; }).then(function () {
+        if (ui.view !== 'schedule') return;
+        ui.redraw();
+        ui.first();
+      });
+    }
+    if (week === 'loading') return main.appendChild(el('h2', '', 'Загружаю…'));
+    if (week === 'error') {
+      var again = el('div', 'btns');
+      button(again, 'retry', 'Не удалось загрузить — Повторить', false, function () { week = null; ui.redraw(); });
+      return main.appendChild(again);
+    }
+    var today = (new Date().getDay() + 6) % 7;
+    week.slice(today).concat(week.slice(0, today)).forEach(function (d, n) {
+      var box = el('div', 'btns');
+      ui.store.visible(d.items).forEach(function (i) {
+        button(box, 's' + i.id, (i.time ? i.time + '  ' : '') + i.title, false, function () {
+          ui.openTitle(Object.assign({originalTitle: '', poster: '', year: null, type: '', description: '', rating: null, votes: 0, seriesLabel: '', sourceId: source.id}, i));
+        });
+      });
+      main.appendChild(el('h2', '', d.day + (n === 0 ? ' — сегодня' : '')));
+      main.appendChild(box);
+    });
   }
   // все работы актёра показываются на экране поиска
   ui.showPerson = function (sourceId, person) {
@@ -200,7 +235,7 @@
       var first = ui.defaultSource(view), extra = ui.sourcesFor(view).filter(function (a) { return ui.named(a) && a.id !== first; }).map(function (a) { return a.name; });
       title = ui.CATS[view][1] + (ui.named(ui.adapter(first)) ? ' · ' + ui.sourceName(first) : '') + (extra.length ? ' (' + extra.join(', ') + ')' : '');
     }
-    else title = {settings: '⚙ Настройки', search: '⌕ Поиск', history: '◷ История', tv: 'ТВ-каналы'}[view] || ui.LISTS[view][1];
+    else title = {settings: '⚙ Настройки', search: '⌕ Поиск', history: '◷ История', tv: 'ТВ-каналы', schedule: 'Расписание'}[view] || ui.LISTS[view][1];
     head.appendChild(el('span', '', title));
     head.appendChild(el('span', '', new Date().toTimeString().slice(0, 5)));
     main.appendChild(head);
@@ -209,6 +244,7 @@
     else if (view === 'search') drawSearch(main);
     else if (view === 'history') drawHistory(main);
     else if (view === 'tv') ui.drawTv(main);
+    else if (view === 'schedule') drawSchedule(main);
     else drawList(main, view);
   };
   // перерисовка без потери фокуса и прокрутки
