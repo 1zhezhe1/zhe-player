@@ -195,7 +195,11 @@
     var main = $('#main'), view = ui.view;
     main.textContent = '';
     var head = el('header'), title;
-    if (ui.CATS[view]) title = ui.CATS[view][1] + ' · ' + ui.sourcesFor(view).map(function (a) { return a.name; }).join(' + ');
+    if (ui.CATS[view]) {
+      // «Аниме · основной источник (дополнительные)»
+      var first = ui.defaultSource(view), extra = ui.sourcesFor(view).filter(function (a) { return a.id !== first; }).map(function (a) { return a.name; });
+      title = ui.CATS[view][1] + (first ? ' · ' + ui.sourceName(first) : '') + (extra.length ? ' (' + extra.join(', ') + ')' : '');
+    }
     else title = {settings: '⚙ Настройки', search: '⌕ Поиск', history: '◷ История', tv: 'ТВ-каналы'}[view] || ui.LISTS[view][1];
     head.appendChild(el('span', '', title));
     head.appendChild(el('span', '', new Date().toTimeString().slice(0, 5)));
