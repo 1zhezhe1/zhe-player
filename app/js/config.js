@@ -8,7 +8,7 @@
   // браузер не пускает на чужие страницы (CORS): локально их отдаёт tools/devserver.py
   if (local) {
     var getText = ZP.http.getText;
-    ZP.http.getText = function (url) { return getText(url.replace('https://animevost.org/', '/_site/animevost/').replace('https://softboxdorama.com/', '/_site/softbox/')); };
+    ZP.http.getText = function (url) { return getText(url.replace('https://animevost.org/', '/_site/animevost/').replace('https://softboxdorama.com/', '/_site/softbox/').replace('https://lostfilms.fun/', '/_site/lostfilms/')); };
     var getJSON = ZP.http.getJSON;
     ZP.http.getJSON = function (url) { return getJSON(url.replace('https://softboxdorama.com/', '/_site/softbox/')); };
   }

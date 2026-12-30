@@ -3,8 +3,10 @@
 import functools, http.server, os, re, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SITES = {'animevost': 'https://animevost.org/', 'softbox': 'https://softboxdorama.com/'}
-PAGES = re.compile(r'^/_site/(?:(animevost)/|(softbox)/((?:doramy|filmy)/(?:page/\d+/)?|\d+-[a-z0-9_-]+\.html|engine/ajax/playlists\.php\?news_id=\d+&xfield=playlist))$')
+SITES = {'animevost': 'https://animevost.org/', 'softbox': 'https://softboxdorama.com/',
+         'lostfilms': 'https://lostfilms.fun/'}
+PAGES = re.compile(r'^/_site/(?:(animevost)/|(softbox)/((?:doramy|filmy)/(?:page/\d+/)?|\d+-[a-z0-9_-]+\.html|engine/ajax/playlists\.php\?news_id=\d+&xfield=playlist)|'
+                   r'(lostfilms)/((?:page/\d+/|\d+-[A-Za-z0-9_-]+\.html)?))$')
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -15,7 +17,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if not match:
             return self.send_error(404)
         try:
-            url = SITES[match.group(1) or match.group(2)] + (match.group(3) or '')
+            url = SITES[match.group(1) or match.group(2) or match.group(4)] + (match.group(3) or match.group(5) or '')
             # честное имя клиента: под браузер не маскируемся
             request = urllib.request.Request(url, headers={'User-Agent': 'zhe-player-devserver/1.0'})
             with urllib.request.urlopen(request, timeout=30) as r:

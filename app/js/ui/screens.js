@@ -89,8 +89,10 @@
     section(main, 'Все релизы' + (page || more ? ' · страница ' + (page + 1) : ''), items, 'grid');
     if (!items.length && f.loading) main.appendChild(el('h2', '', 'Загружаю…'));
     pager('pager');
-    // неполная страница при открытии раздела дочитывается сама, один раз
-    if (items.length < PER_PAGE && more && !f.loading && !f.filtered && f.filled !== page) {
+    // дочитываем сами, один раз: иначе конец страницы займут другие источники раньше основного
+    var main_ = ui.defaultSource(category);
+    var thin = f.more[main_] ? (f.items[main_] || []).length < (page + 1) * PER_PAGE : items.length < PER_PAGE && more;
+    if (thin && !f.loading && !f.filtered && f.filled !== page) {
       f.filled = page;
       fill(category, (page + 1) * PER_PAGE);
     }

@@ -147,7 +147,7 @@
       });
     },
     collections: function (category) {
-      var movie = category === 'film', tv = category === 'serial' || category === 'doramy';
+      var movie = category === 'film', tv = category === 'doramy';
       if (!movie && !tv) return Promise.resolve([]);
       var kind = movie ? 'movie' : 'tv';
       var row = function (title, p) { return p.then(function (r) { return {title: title, items: items(r.results, kind).filter(function (i) { return i.category === category; })}; }); };
