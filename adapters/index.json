@@ -15,11 +15,6 @@
   "version": 1
  },
  {
-  "id": "softbox",
-  "file": "softbox.js",
-  "version": 2
- },
- {
   "id": "doramaland",
   "file": "doramaland.js",
   "version": 3
@@ -28,6 +23,11 @@
   "id": "lostfilms",
   "file": "lostfilms.js",
   "version": 2
+ },
+ {
+  "id": "rezka",
+  "file": "rezka.js",
+  "version": 3
  },
  {
   "id": "pornhub",

@@ -3,10 +3,11 @@
 import functools, http.server, os, re, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SITES = {'animevost': 'https://animevost.org/', 'softbox': 'https://softboxdorama.com/',
+SITES = {'animevost': 'https://animevost.org/', 'rezka': 'https://rezka.fm/',
          'lostfilms': 'https://lostfilms.fun/'}
-PAGES = re.compile(r'^/_site/(?:(animevost)/|(softbox)/((?:doramy|filmy)/(?:page/\d+/)?|\d+-[a-z0-9_-]+\.html|engine/ajax/playlists\.php\?news_id=\d+&xfield=playlist)|'
-                   r'(lostfilms)/((?:page/\d+/|\d+-[A-Za-z0-9_-]+\.html)?))$')
+PAGES = re.compile(r'^/_site/(animevost|lostfilms|rezka)/(.*)$')
+ALLOWED = {'animevost': r'', 'lostfilms': r'(?:page/\d+/|\d+-[A-Za-z0-9_-]+\.html)?',
+           'rezka': r'(?:(?:series|films|cartoons|anime)/(?:page/\d+/|\d+-[A-Za-z0-9_-]+\.html)?)?'}
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -14,10 +15,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if not self.path.startswith('/_site/'):
             return super().do_GET()
         match = PAGES.match(self.path)
-        if not match:
+        if not match or not re.fullmatch(ALLOWED[match.group(1)], match.group(2)):
             return self.send_error(404)
         try:
-            url = SITES[match.group(1) or match.group(2) or match.group(4)] + (match.group(3) or match.group(5) or '')
+            url = SITES[match.group(1)] + match.group(2)
             # честное имя клиента: под браузер не маскируемся
             request = urllib.request.Request(url, headers={'User-Agent': 'zhe-player-devserver/1.0'})
             with urllib.request.urlopen(request, timeout=30) as r:
