@@ -90,7 +90,9 @@
   }
   function details(id) {
     var r = split(id);
-    var extra = 'credits,videos,recommendations,alternative_titles,' + (r.kind === 'movie' ? 'release_dates' : 'content_ratings');
+    // у сериалов обычный credits часто пуст: берём список за все сезоны
+    var credits = r.kind === 'movie' ? 'credits' : 'aggregate_credits';
+    var extra = credits + ',videos,recommendations,alternative_titles,' + (r.kind === 'movie' ? 'release_dates' : 'content_ratings');
     return get('/' + r.kind + '/' + r.num, {append_to_response: extra, include_video_language: 'ru,en,null'}).then(function (d) {
       var out = item(d, r.kind), alt = (d.alternative_titles || {}).titles || (d.alternative_titles || {}).results || [];
       var videos = ((d.videos || {}).results || []).filter(function (v) { return v.site === 'YouTube' && v.type === 'Trailer'; });
@@ -99,7 +101,7 @@
       Object.assign(out, {
         backdrop: image('w1280', d.backdrop_path),
         altTitles: alt.map(function (a) { return a.title; }).filter(Boolean),
-        cast: (((d.credits || {}).cast) || []).slice(0, 12).map(function (c) { return {id: c.id, name: c.name, role: c.character || '', photo: image('w185', c.profile_path)}; }),
+        cast: (((d[credits] || {}).cast) || []).slice(0, 12).map(function (c) { return {id: c.id, name: c.name, role: c.character || ((c.roles || [])[0] || {}).character || '', photo: image('w185', c.profile_path)}; }),
         similar: items((d.recommendations || {}).results, r.kind).slice(0, 14),
         trailer: trailer ? 'https://www.youtube.com/embed/' + trailer.key : '',
         age: certification(d, r.kind),

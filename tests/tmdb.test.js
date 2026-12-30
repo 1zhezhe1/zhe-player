@@ -28,12 +28,12 @@ test('filters are sent to the server', async () => {
 });
 test('details: cast, trailer, age, next episode, other titles', async () => {
   serve(() => ({id: 5, name: 'Сериал', original_name: 'Show', first_air_date: '2024-03-01', genres: [{id: 18}], origin_country: ['KR'],
-    alternative_titles: {results: [{title: 'Other name'}]}, credits: {cast: [{id: 9, name: 'Актёр', character: 'Герой'}]},
+    alternative_titles: {results: [{title: 'Other name'}]}, aggregate_credits: {cast: [{id: 9, name: 'Актёр', roles: [{character: 'Герой'}]}]},
     videos: {results: [{site: 'YouTube', type: 'Trailer', key: 'abc'}]}, content_ratings: {results: [{iso_3166_1: 'RU', rating: '16+'}]},
     next_episode_to_air: {season_number: 1, episode_number: 3, air_date: '2027-01-05'}}));
   const d = await A.details('tv-5');
-  assert.deepStrictEqual([d.title, d.category, d.age, d.trailer, d.nextEpisode, d.altTitles[0], d.cast[0].name],
-    ['Сериал', 'doramy', '16+', 'https://www.youtube.com/embed/abc', '1 сезон 3 серия — 05.01.2027', 'Other name', 'Актёр']);
+  assert.deepStrictEqual([d.title, d.category, d.age, d.trailer, d.nextEpisode, d.altTitles[0], d.cast[0].name + ' ' + d.cast[0].role],
+    ['Сериал', 'doramy', '16+', 'https://www.youtube.com/embed/abc', '1 сезон 3 серия — 05.01.2027', 'Other name', 'Актёр Герой']);
 });
 test('a title is found in video sources by another name', async () => {
   require('../app/js/store.js'); require('../app/js/playback.js');
