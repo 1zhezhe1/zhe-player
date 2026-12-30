@@ -1,4 +1,17 @@
 [
-  {"id": "animevost", "file": "animevost.js", "version": 1},
-  {"id": "anilibria", "file": "anilibria.js", "version": 1}
+ {
+  "id": "animevost",
+  "file": "animevost.js",
+  "version": 1
+ },
+ {
+  "id": "anilibria",
+  "file": "anilibria.js",
+  "version": 1
+ },
+ {
+  "id": "doramy",
+  "file": "doramy.js",
+  "version": 1
+ }
 ]
