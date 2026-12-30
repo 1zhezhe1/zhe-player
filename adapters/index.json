@@ -18,5 +18,10 @@
   "id": "lostfilms",
   "file": "lostfilms.js",
   "version": 1
+ },
+ {
+  "id": "pornhub",
+  "file": "pornhub.js",
+  "version": 1
  }
 ]
