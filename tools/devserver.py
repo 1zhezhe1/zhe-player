@@ -3,7 +3,7 @@
 import functools, http.server, os, re, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PAGES = re.compile(r'^/_site/animevost/(ongoing/(page/\d+/)?)?$')  # главная и онгоинги, больше ничего
+PAGES = re.compile(r'^/_site/animevost/$')  # только главная
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -13,7 +13,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if not PAGES.match(self.path):
             return self.send_error(404)
         try:
-            url = 'https://animevost.org/' + self.path[len('/_site/animevost/'):]
+            url = 'https://animevost.org/'
             # честное имя клиента: под браузер не маскируемся
             request = urllib.request.Request(url, headers={'User-Agent': 'zhe-player-devserver/1.0'})
             with urllib.request.urlopen(request, timeout=30) as r:
