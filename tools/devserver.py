@@ -1,19 +1,21 @@
-# Локальный предпросмотр: файлы проекта и страницы animevost.org, которые браузер сам не откроет (CORS).
-# Только GET, только этот сайт, только с этого компьютера.
+# Локальный предпросмотр: файлы проекта и страницы сайтов, которые браузер сам не откроет (CORS).
+# Только GET, только перечисленные страницы, только с этого компьютера.
 import functools, http.server, os, re, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PAGES = re.compile(r'^/_site/animevost/$')  # только главная
+SITES = {'animevost': 'https://animevost.org/', 'softbox': 'https://softboxdorama.com/'}
+PAGES = re.compile(r'^/_site/(?:(animevost)/|(softbox)/((?:doramy|filmy)/(?:page/\d+/)?|\d+-[a-z0-9_-]+\.html|engine/ajax/playlists\.php\?news_id=\d+&xfield=playlist))$')
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         if not self.path.startswith('/_site/'):
             return super().do_GET()
-        if not PAGES.match(self.path):
+        match = PAGES.match(self.path)
+        if not match:
             return self.send_error(404)
         try:
-            url = 'https://animevost.org/'
+            url = SITES[match.group(1) or match.group(2)] + (match.group(3) or '')
             # честное имя клиента: под браузер не маскируемся
             request = urllib.request.Request(url, headers={'User-Agent': 'zhe-player-devserver/1.0'})
             with urllib.request.urlopen(request, timeout=30) as r:

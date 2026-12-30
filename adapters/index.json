@@ -15,6 +15,11 @@
   "version": 1
  },
  {
+  "id": "softbox",
+  "file": "softbox.js",
+  "version": 1
+ },
+ {
   "id": "doramaland",
   "file": "doramaland.js",
   "version": 1

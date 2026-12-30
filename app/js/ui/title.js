@@ -15,7 +15,7 @@
     var info = refs.filter(function (s) { return isInfo(s.sourceId); })[0] || null;
     // из «Похожего» возвращаемся туда же, откуда открыли первую карточку
     t = {item: item, back: t ? t.back : document.activeElement, infoRef: info, sources: refs.filter(function (s) { return !isInfo(s.sourceId); }),
-      source: null, info: item, episodes: null, error: '', searching: true, parts: [], page: null};
+      source: null, info: item, episodes: null, error: '', searching: true, parts: [], page: null, empty: {}, manual: false};
     ui.title = t;
     var preferred = ui.defaultSource(item.category);
     t.sources.sort(function (a, b) { return (b.sourceId === preferred) - (a.sourceId === preferred); });
@@ -36,7 +36,7 @@
       if (t !== mine) return;
       mine.searching = false;
       mine.sources = mine.sources.concat(found.filter(function (f) { return !mine.sources.some(function (s) { return s.sourceId === f.sourceId; }); }));
-      if (!mine.source && mine.sources.length) select(mine.sources[0].sourceId); else draw();
+      if (!mine.source && mine.sources.length) select(mine.sources[0].sourceId); else { draw(); fallback(mine); }
       // части франшизы во всех разделах, кроме взрослого; у фильмов из каталога описаний франшиза уже есть
       if (item.category === 'adult' || (mine.info.franchise && mine.info.franchise.length)) return;
       return ZP.findFranchise(Object.assign({}, mine.info, {sourceId: mine.item.sourceId}), videoSources(item, !!info)).then(function (parts) {
@@ -69,13 +69,22 @@
     adapter.episodes(ref.id).then(function (episodes) {
       if (!current()) return;
       mine.episodes = episodes;
+      if (!episodes.length) mine.empty[sourceId] = true;
       draw();
+      fallback(mine);
     }, function (e) {
       if (!current()) return;
       mine.episodes = [];
       mine.error = e.code === 'CHALLENGE' ? 'Сайт требует проверку браузера — из приложения не открыть' : 'Не удалось загрузить серии';
       draw();
     });
+  }
+
+  // у источника нет видео — берём следующий, пока зритель не выбрал источник сам
+  function fallback(mine) {
+    if (t !== mine || mine.manual || !mine.episodes || mine.episodes.length || mine.error) return;
+    var next = mine.sources.filter(function (s) { return !mine.empty[s.sourceId]; })[0];
+    if (next) select(next.sourceId);
   }
 
   function lastIndex() {
@@ -115,7 +124,7 @@
     var sources = el('div', 'btns');
     t.sources.forEach(function (s) {
       var on = s.sourceId === t.source;
-      button(sources, 'src' + s.sourceId, (on ? '✓ ' : '') + ui.sourceName(s.sourceId), on, function () { select(s.sourceId); });
+      button(sources, 'src' + s.sourceId, (on ? '✓ ' : '') + ui.sourceName(s.sourceId), on, function () { t.manual = true; select(s.sourceId); });
     });
     if (t.sources.length) { d.appendChild(el('h2', '', 'Источник')); d.appendChild(sources); }
 
