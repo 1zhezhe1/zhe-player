@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>zhe-player — макет</title>
+<style>
+/* Черновой макет дизайна, не код приложения. 1rem = 16px на экране 1920 */
+html{font-size:.8333vw}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0e1014;color:#e9ebf0;font:1.35rem/1.4 "Segoe UI",sans-serif;overflow:hidden}
+#bg{position:fixed;inset:0;background:center/cover;filter:blur(3rem) brightness(.28);transform:scale(1.2);transition:background-image .4s}
+#rail{position:fixed;z-index:3;left:0;top:0;bottom:0;width:6.5rem;background:#0a0b0ef2;padding:2rem 1rem;overflow:hidden;transition:width .2s}
+#rail.open{width:24rem;box-shadow:2rem 0 4rem #000a}
+.item{display:flex;align-items:center;gap:1.4rem;padding:.45rem;border-radius:1rem;white-space:nowrap;margin-bottom:.2rem}
+.ico{flex:none;width:2.8rem;height:2.8rem;border-radius:.8rem;background:#232732;display:grid;place-items:center;font-weight:700;overflow:hidden}
+.ico img{width:100%;height:100%}
+.item.on .ico{background:#4c8dff;color:#fff}
+.sep{height:1px;background:#ffffff1c;margin:1rem .5rem}
+#main{position:fixed;left:6.5rem;right:0;top:0;bottom:0;overflow:hidden auto;padding:0 3rem 4rem;scroll-behavior:smooth}
+header{display:flex;justify-content:space-between;padding:2rem 0 1rem;font-size:1.9rem}
+h2{font-size:1.7rem;font-weight:600;margin:1.6rem 0 1rem}
+.row{display:flex;gap:1.6rem;overflow:hidden;padding:.6rem;scroll-behavior:smooth}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2rem 1.6rem;padding:.6rem}
+.card{scroll-margin:8rem}
+.row .card{flex:0 0 14.5rem}
+.pic{position:relative;aspect-ratio:2/3;border-radius:1.1rem;background:#1c1f27 center/cover}
+.badge{position:absolute;right:.6rem;bottom:.8rem;background:#000c;border-radius:.6rem;padding:0 .6rem;font-weight:700;font-size:1.15rem}
+.tag{position:absolute;left:.6rem;top:.6rem;background:#4c8dff;border-radius:.6rem;padding:0 .6rem;font-size:1rem}
+.bar{position:absolute;left:.6rem;right:.6rem;bottom:.3rem;height:.3rem;background:#fff4;border-radius:1rem}
+.bar i{display:block;height:100%;background:#4c8dff;border-radius:1rem}
+.name{margin-top:.7rem;font-size:1.2rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.year{font-size:1rem;opacity:.55}
+.f{cursor:pointer}
+.f:focus{outline:none}
+.item:focus,.btn:focus,.ep:focus{background:#fff;color:#0e1014}
+.card:focus .pic{outline:.3rem solid #fff;outline-offset:.3rem}
+#detail,#player{position:fixed;inset:0;display:none}
+#detail{z-index:4;background:linear-gradient(90deg,#0e1014 35%,#0e1014e0);overflow:hidden auto;padding:4rem 6rem}
+.top{display:flex;gap:4rem}
+.top .pic{flex:0 0 22rem;height:33rem}
+h1{font-size:2.8rem;line-height:1.15}
+.desc{max-width:65rem;margin:1.4rem 0;opacity:.8;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.btns{display:flex;flex-wrap:wrap;gap:1rem}
+#main .btns{padding:.4rem .6rem}
+#main .btn{scroll-margin:8rem}
+.btn{background:#ffffff17;border-radius:3rem;padding:.7rem 1.6rem}
+.btn.on{box-shadow:inset 0 0 0 .2rem #4c8dff}
+#tv .btn:not(:focus){background:#000a}
+input.btn{border:0;color:inherit;font:inherit;margin-bottom:1rem}
+.eps{display:grid;grid-template-columns:repeat(4,1fr);gap:1.4rem}
+.ep{padding:.6rem;border-radius:1.2rem;scroll-margin:3rem}
+.ep .pic{aspect-ratio:16/9;margin-bottom:.4rem}
+#pin{position:fixed;inset:0;z-index:6;display:none;place-items:center;background:#000d}
+#pin .win{width:30rem;text-align:center}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:1rem}
+.dots{font-size:3rem;letter-spacing:1rem;height:4.5rem}
+#filters{position:fixed;inset:0;z-index:4;display:none;place-items:center;background:#000b}
+.win{width:80rem;max-height:90vh;overflow:hidden auto;background:#171a21;border-radius:1.6rem;padding:1rem 2.4rem 2rem;box-shadow:0 2rem 6rem #000}
+.win .btn{scroll-margin:5rem}
+.win .main{background:#4c8dff;color:#fff}
+.win .main:focus{background:#fff;color:#0e1014}
+#player{z-index:5;background:#000}
+video{width:100%;height:100%}
+#hint{position:absolute;left:3rem;top:2rem;background:#000a;padding:.5rem 1.2rem;border-radius:1rem}
+#skip{position:absolute;right:4rem;bottom:8rem;background:#fff;color:#000;padding:.8rem 2rem;border-radius:3rem;display:none}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<nav id="rail"></nav>
+<div id="main"></div>
+<div id="detail"></div>
+<div id="filters"></div>
+<div id="pin"></div>
+<div id="player"><video></video><div id="hint"></div><div id="skip">OK — пропустить</div></div>
+<script>
+const API = 'https://api.animevost.org/v1';
+const LISTS = {fav:['★','Избранное'], watching:['▶','Смотрю'], planned:['＋','Буду смотреть'], done:['✓','Посмотрел'], dropped:['✕','Брошено'], ignored:['⊘','Игнорировать']};
+const $ = s => document.querySelector(s);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const focusable = (e, fn) => { e.classList.add('f'); e.tabIndex = -1; e.onclick = fn; return e; };
+const state = JSON.parse(localStorage.zpMock || '{"items":{},"pos":{},"seeded":false}');
+const save = () => localStorage.zpMock = JSON.stringify(state);
+const PIN = '8613';
+const CATS = {home:['АН','Аниме'], doramy:['ДР','Дорамы'], serial:['СР','Сериалы'], film:['ФМ','Фильмы'], adult:['18+','Adult']};
+const SOURCES = {home:['AnimeVost','AniLibria'], doramy:['Dorama.land','Doramy.club'], serial:['LostFilms.fun','Filmix'], film:['Dorama.land','Doramy.club','Filmix'], adult:['Pornhub']};
+state.settings = state.settings || {adult:false, def:{}};
+const defaultSource = cat => state.settings.def[cat] || SOURCES[cat][0];
+let all = [], page = 0, view = 'home', current = null, lastFocus = null, loading = null;
+let total = Infinity, shown = 28;
+const genres = new Set(), pick = {year:'', type:'', sort:''};
+const YEARS = {'2026':[2026,2026], '2025':[2025,2025], '2024':[2024,2024], '2020–2023':[2020,2023], '2010-е':[2010,2019], 'до 2010':[0,2009]};
+
+const call = (path, body) => fetch(API + path, body && {method:'POST', body:new URLSearchParams(body)}).then(r => r.json());
+function item(d) {
+  const m = d.title.match(/^(.*?)(?:\s\/\s(.*?))?\s*(?:\[(.*?)\])?(?:\s*\[.*\])?$/);
+  return {id:d.id, name:m[1], orig:m[2] || '', series:m[3] || '', year:d.year, genre:d.genre, type:/фильм/i.test(d.type) ? d.type.toLowerCase() : d.type, score:((d.rating || 0) + 70) / ((d.votes || 0) + 20), poster:d.urlImagePreview,
+    rating:d.votes ? (d.rating / d.votes).toFixed(1) : '', desc:d.description.replace(/<br\s*\/?>/g, ' ').replace(/<[^>]*>/g, '')};
+}
+// AniLibria: открытый API, id с приставкой, чтобы не совпасть с AnimeVost
+const AL = 'https://anilibria.top';
+const alGet = path => fetch(AL + '/api/v1' + path).then(r => r.json());
+const alItem = d => ({id:'al' + d.id, alId:d.id, name:d.name.main, orig:d.name.english || '', year:String(d.year), type:((d.type && d.type.description) || '').toLowerCase().replace('тв', 'ТВ'),
+  series:d.episodes_total ? 'серий: ' + d.episodes_total : '', genre:(d.genres || []).map(g => g.name.toLowerCase()).join(', '), poster:AL + ((d.poster.optimized || d.poster).src || d.poster.src),
+  rating:'', score:0, desc:d.description || ''});
+
+// один тайтл из двух источников: равное название (русское или оригинальное) и год
+const norm = t => (t || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]/g, '');
+const keys = i => [i.name, i.orig].map(norm).filter(Boolean).map(k => k + i.year);
+const sourcesOf = i => i.sources || [{src:'AnimeVost', it:i}];
+function add(list, it, src) {
+  const k = keys(it), same = list.find(x => sourcesOf(x).some(s => keys(s.it).some(v => k.includes(v))));
+  if (!same) return list.push(Object.assign({}, it, {sources:[{src, it}]}));
+  if (!same.sources.some(s => s.src === src)) same.sources.push({src, it});
+}
+// сначала источник по умолчанию
+const ordered = i => sourcesOf(i).slice().sort((a, b) => (b.src === defaultSource('home')) - (a.src === defaultSource('home')));
+function merge(list, vost, al) {
+  const two = [['AnimeVost', vost], ['AniLibria', al]];
+  if (defaultSource('home') === 'AniLibria') two.reverse();
+  for (let n = 0; n < Math.max(vost.length, al.length); n++) two.forEach(([src, got]) => got[n] && add(list, got[n], src));
+}
+
+// разделы без живых данных: выдуманные примеры, чтобы показать общий список
+const DEMO = {doramy:['Пример дорамы', 8], serial:['Пример сериала', 8], film:['Пример фильма', 8], adult:['Пример видео', 4]};
+function demoItems(cat) {
+  const list = SOURCES[cat], first = list.indexOf(defaultSource(cat));
+  return [...Array(DEMO[cat][1])].map((_, n) => {
+    const names = n % 3 === 0 ? list : [list[(first + n) % list.length]];
+    const it = {id:'demo-' + cat + n, demo:cat, name:DEMO[cat][0] + ' ' + (n + 1), orig:'выдуманный пример', year:'2026', genre:'', series:'', rating:'', poster:'', desc:'Это пример для макета. Настоящие названия появятся в приложении на телевизоре.'};
+    it.sources = names.map(src => ({src, it}));
+    return it;
+  });
+}
+
+const rec = it => state.items[it.id] || (state.items[it.id] = {item:it, lists:{}});
+const has = (id, list) => !!(state.items[id] && state.items[id].lists[list]);
+const inList = list => Object.values(state.items).filter(r => r.lists[list]).map(r => r.item);
+
+function card(it) {
+  const c = focusable(el('div', 'card'), () => openDetail(it));
+  const d = it.demo ? it : ordered(it)[0].it;
+  const pic = el('div', 'pic'); pic.style.backgroundImage = d.poster ? `url("${d.poster}")` : 'linear-gradient(160deg,#2a2f45,#141620)';
+  if (it.rating) pic.append(el('div', 'badge', it.rating));
+  if (it.series) pic.append(el('div', 'tag', it.series));
+  const last = state.items[it.id] && state.items[it.id].last;
+  if (last) { const b = el('div', 'bar'), i = el('i'); i.style.width = last.pct + '%'; b.append(i); pic.append(b); }
+  c.append(pic, el('div', 'name', d.name), el('div', 'year', it.year + ' · ' + (it.demo ? it.sources.map(s => s.src) : ordered(it).map(s => s.src)).join(' + ')));
+  c.onfocus = () => $('#bg').style.backgroundImage = pic.style.backgroundImage;
+  return c;
+}
+function section(title, items, cls) {
+  items = items.filter(visible);
+  if (!items.length) return;
+  const box = el('div', cls); items.forEach(i => box.append(card(i)));
+  $('#main').append(el('h2', '', title), box);
+}
+function render() {
+  const main = $('#main'); main.textContent = '';
+  shown = 28;
+  const title = view === 'settings' ? '⚙ Настройки' : view === 'filmix' ? '⚙ Настройки · Filmix' : view === 'search' ? '⌕ Поиск' : view === 'history' ? '◷ История' : view === 'tv' ? '📺 ТВ-каналы' : LISTS[view] ? LISTS[view][1] : CATS[view][1] + ' · ' + SOURCES[view].slice().sort((a, b) => (b === defaultSource(view)) - (a === defaultSource(view))).join(' + ');
+  const head = el('header'); head.append(el('span', '', title), el('span', '', new Date().toTimeString().slice(0, 5)));
+  main.append(head);
+  if (view === 'home') {
+    section('★ Избранное', inList('fav'), 'row');
+    section('Продолжить просмотр', Object.values(state.items).filter(r => r.last).map(r => r.item), 'row');
+    catalog(main);
+  } else if (view === 'settings') drawSettings(main);
+  else if (view === 'filmix') drawFilmix(main);
+  else if (view === 'search') drawSearch(main);
+  else if (view === 'history') drawHistory(main);
+  else if (view === 'tv') drawTv(main);
+  else if (CATS[view]) { main.append(el('h2', '', 'Примеры: названия выдуманы, чтобы показать общий список из всех источников')); section('Все', demoItems(view), 'grid'); }
+  else {
+    section(LISTS[view][1], inList(view), 'grid');
+    if (!main.querySelector('.card')) main.append(el('h2', '', 'Здесь пока пусто'));
+  }
+}
+const genresOf = i => (i.genre || '').toLowerCase().split(',').map(g => g.trim()).filter(Boolean);
+// взрослые теги: «ё» равно «е», «этии» и «сёнен-ай» — опечатки AnimeVost
+const ADULT_TAGS = ['этти','этии','сенэн-ай','сенен-ай','седзе-ай','хентай','эротика','яой','юри','порно'];
+const tagged = i => (i.genre || '').toLowerCase().replace(/ё/g, 'е').split(/[,.]/).some(g => ADULT_TAGS.includes(g.trim()));
+const visible = i => state.settings.adult || i.demo !== 'adult' && !sourcesOf(i).some(s => tagged(s.it));
+const activeCount = () => genres.size + Object.values(pick).filter(Boolean).length;
+function filtered() {
+  const range = YEARS[pick.year];
+  const list = all.filter(i => visible(i) && !has(i.id, 'ignored') && [...genres].every(g => genresOf(i).includes(g))
+    && (!range || (parseInt(i.year) >= range[0] && parseInt(i.year) <= range[1])) && (!pick.type || i.type === pick.type));
+  return pick.sort ? list.sort((a, b) => b.score - a.score) : list;
+}
+const done = () => vostLeft === false && alLeft === false;
+let vostLeft = true, alLeft = true;
+
+// страницы обоих источников; отказ одного не мешает другому
+function fetchPages(n) {
+  if (loading) return loading;
+  const from = page + 1, nums = [...Array(n)].map((_, k) => from + k);
+  const vost = !vostLeft ? Promise.resolve([]) : Promise.all(nums.map(p => call(`/last?page=${p}&quantity=40`))).then(rs => {
+    const got = [].concat(...rs.map(r => r.data || [])).map(item);
+    if (!got.length || (from + n - 1) * 40 >= rs[0].state.count) vostLeft = false;
+    return got;
+  });
+  const al = !alLeft ? Promise.resolve([]) : Promise.all(nums.map(p => alGet(`/anime/catalog/releases?page=${p}&limit=40`))).then(rs => {
+    if (from + n - 1 >= rs[0].meta.pagination.total_pages) alLeft = false;
+    return [].concat(...rs.map(r => r.data)).filter(d => !d.is_blocked_by_geo).map(alItem);
+  });
+  return loading = Promise.all([vost.catch(() => (vostLeft = false, null)), al.catch(() => (alLeft = false, null))]).then(([v, a]) => {
+    if (!v && !a) throw new Error('оба источника недоступны');
+    page += n;
+    merge(all, v || [], a || []);
+    total = done() ? all.length : Infinity;
+    if (!state.seeded) { all.slice(0, 5).forEach(i => rec(i).lists.fav = 1); state.seeded = true; save(); }
+  }).finally(() => loading = null);
+}
+const failed = () => $('#main').append(el('h2', '', 'Не удалось загрузить. Обновите страницу.'));
+
+const summary = () => [...genres, pick.year, pick.type, pick.sort && 'по рейтингу'].filter(Boolean).join(', ');
+function catalog(main) {
+  const bar = el('div', 'btns'), n = activeCount();
+  const open = focusable(el('div', 'btn' + (n ? ' on' : ''), n ? `☰ Фильтры (${n}): ${summary()}` : '☰ Фильтры'), openFilters);
+  open.dataset.key = 'open'; bar.append(open);
+  main.append(el('h2', 'allTitle'), bar, el('div', 'grid'));
+  fillGrid();
+}
+const filtersOpen = () => $('#filters').style.display === 'grid';
+function openFilters() {
+  $('#filters').style.display = 'grid';
+  drawFilters('show'); loadAll();
+}
+function closeFilters() {
+  $('#filters').style.display = 'none';
+  redraw('open');
+}
+function drawFilters(key) {
+  const box = $('#filters'), win = el('div', 'win'), scroll = box.firstChild ? box.firstChild.scrollTop : 0;
+  const button = (parent, k, text, on, fn, cls) => {
+    const b = focusable(el('div', 'btn' + (on ? ' on' : '') + (cls || ''), (on ? '✓ ' : '') + text), fn);
+    b.dataset.key = k; parent.append(b);
+  };
+  const group = title => { const g = el('div', 'btns'); win.append(el('h2', '', title), g); return g; };
+  const set = (name, value, k) => () => { pick[name] = value; drawFilters(k); };
+
+  const found = filtered().length;
+  const actions = group(done() ? `Фильтры — найдено ${found}` : `Фильтры — загружаю каталог: ${all.length} из …`);
+  button(actions, 'show', `Показать ${found}`, false, closeFilters, ' main');
+  button(actions, 'reset', '✕ Сбросить', false, () => { genres.clear(); Object.keys(pick).forEach(k => pick[k] = ''); drawFilters('reset'); });
+
+  const count = {};
+  all.filter(visible).forEach(i => genresOf(i).forEach(g => count[g] = (count[g] || 0) + 1));
+  const gBox = group('Жанр (можно несколько)');
+  Object.keys(count).filter(g => count[g] >= Math.min(20, all.length / 20) || genres.has(g)).sort((a, b) => count[b] - count[a])
+    .forEach(g => button(gBox, g, g, genres.has(g), () => { genres.has(g) ? genres.delete(g) : genres.add(g); drawFilters(g); }));
+
+  const yBox = group('Год');
+  ['', ...Object.keys(YEARS).sort().reverse()].forEach(y => button(yBox, 'y' + y, y || 'любой', pick.year === y, set('year', y, 'y' + y)));
+  const tBox = group('Тип');
+  const types = [...new Set(all.map(i => i.type).filter(Boolean))].filter(t => all.filter(i => i.type === t).length >= Math.min(20, all.length / 20));
+  ['', ...types].forEach(t => button(tBox, 't' + t, t || 'любой', pick.type === t, set('type', t, 't' + t)));
+  const sBox = group('Сортировка');
+  [['', 'сначала новые'], ['rating', 'по рейтингу']].forEach(([v, text]) => button(sBox, 's' + v, text, pick.sort === v, set('sort', v, 's' + v)));
+
+  box.textContent = ''; box.append(win); win.scrollTop = scroll;
+  const f = win.querySelector(`[data-key="${key}"]`); if (f) f.focus({preventScroll:true});
+}
+function fillGrid() {
+  if (!$('.allTitle')) return; // на экране поиска общий список не трогаем
+  const grid = $('#main .grid'), list = filtered();
+  $('.allTitle').textContent = !activeCount() ? 'Все релизы' : done() ? `Все релизы — найдено ${list.length}` : `Все релизы — загружаю каталог: ${all.length} из …`;
+  list.slice(grid.children.length, shown).forEach(i => grid.append(card(i)));
+  if (!list.length && done()) $('.allTitle').textContent = 'Ничего не найдено';
+}
+function redraw(key) {
+  const top = $('#main').scrollTop, n = shown;
+  render(); shown = n; if (view === 'home') fillGrid();
+  $('#main').scrollTop = top;
+  const b = $(`#main [data-key="${key}"]`); if (b) b.focus({preventScroll:true});
+}
+async function loadAll() {
+  while (!done()) {
+    try { await fetchPages(8); } catch (e) { return failed(); }
+    if (filtersOpen()) drawFilters(document.activeElement.dataset.key);
+  }
+}
+async function more() {
+  if (!done() && filtered().length < shown + 28) {
+    try { await fetchPages(1); } catch (e) { return failed(); }
+  }
+  shown += 28;
+  if (view === 'home' && $('#main .grid')) fillGrid();
+}
+
+// эти списки открываются из настроек, а не из меню
+const HIDDEN_LISTS = ['done', 'dropped', 'ignored'];
+function menu() {
+  const rail = $('#rail'); rail.textContent = '';
+  const add = (icon, label, on, fn) => {
+    const b = focusable(el('div', 'item' + (on ? ' on' : '')), fn);
+    b.append(el('span', 'ico', icon), el('span', '', label)); rail.append(b);
+  };
+  const go = v => () => { view = v; menu(); render(); closeMenu(); first(); };
+  add('⚙', 'Настройки', view === 'settings', go('settings'));
+  add('⌕', 'Поиск', view === 'search', search);
+  rail.append(el('div', 'sep'));
+  Object.entries(CATS).forEach(([k, [icon, label]]) => { if (k === 'adult') add('ТВ', 'ТВ-каналы', view === 'tv', go('tv')); if (k !== 'adult' || state.settings.adult) add(icon, label, view === k, go(k)); });
+  rail.append(el('div', 'sep'));
+  add('◷', 'История', view === 'history', go('history'));
+  Object.entries(LISTS).forEach(([k, [icon, label]]) => { if (!HIDDEN_LISTS.includes(k)) add(icon, label, view === k, go(k)); });
+}
+
+// открытый плейлист; в приложении адрес лежит в channels.json репозитория
+const PLAYLIST = 'https://iptv-org.github.io/iptv/countries/ru.m3u';
+let channels = null, tvGroup = 'Все';
+function parseM3U(text) {
+  const list = [];
+  let ch = null;
+  text.split('\n').map(l => l.trim()).forEach(l => {
+    if (l.startsWith('#EXTINF')) {
+      const attr = n => (l.match(new RegExp(n + '="([^"]*)"')) || [])[1] || '';
+      // каналы, требующие чужих Referer или User-Agent, не берём: их не подделываем
+      ch = /http-(referrer|user-agent)/.test(l) ? null : {name:l.slice(l.lastIndexOf('",') + 2), logo:attr('tvg-logo'), group:attr('group-title').split(';')[0] || 'Undefined'};
+    } else if (l.startsWith('#EXTVLCOPT') && /http-(referrer|user-agent)/.test(l)) ch = null;
+    else if (l && !l.startsWith('#') && ch) { list.push(Object.assign(ch, {url:l})); ch = null; }
+  });
+  return list;
+}
+function drawTv(main) {
+  if (!channels) {
+    main.append(el('h2', '', 'Загружаю каналы…'));
+    fetch(PLAYLIST).then(r => r.text()).then(t => { channels = parseM3U(t); if (view === 'tv') render(); })
+      .catch(() => { if (view === 'tv') main.lastChild.textContent = 'Не удалось загрузить плейлист'; });
+    return;
+  }
+  state.tvFav = state.tvFav || {}; state.tvVar = state.tvVar || {};
+  const all = groupChannels(channels.filter(c => state.settings.adult || c.group !== 'XXX'));
+  const bar = el('div', 'btns');
+  ['Все', '★ Избранное', ...new Set(all.map(c => c.group).sort())].forEach(g => {
+    const b = focusable(el('div', 'btn' + (g === tvGroup ? ' on' : ''), g), () => { tvGroup = g; render(); $(`#main [data-key="g${g}"]`).focus(); });
+    b.dataset.key = 'g' + g; bar.append(b);
+  });
+  main.append(bar);
+  const list = (title, items) => {
+    const grid = el('div', 'btns');
+    items.forEach(c => {
+      const b = focusable(el('div', 'btn'), () => openChannel(c));
+      b.dataset.channel = c.name;
+      if (c.logo) { const img = el('img'); img.loading = 'lazy'; img.src = c.logo; img.onerror = () => img.remove(); img.style.cssText = 'height:2rem;max-width:5rem;object-fit:contain;vertical-align:middle;margin-right:.8rem'; b.append(img); }
+      b.append((state.tvFav[c.name] ? '★ ' : '') + c.name + (c.variants.length > 1 ? ` · ${c.variants.length} вар.` : ''));
+      grid.append(b);
+    });
+    main.append(el('h2', '', `${title}: ${items.length}`), grid);
+  };
+  const fav = all.filter(c => state.tvFav[c.name]);
+  if (tvGroup === '★ Избранное') list('★ Избранное', fav);
+  else {
+    if (tvGroup === 'Все' && fav.length) list('★ Избранное', fav);
+    list(tvGroup, all.filter(c => tvGroup === 'Все' || c.group === tvGroup));
+  }
+}
+// варианты одного канала различаются качеством (HD, 720p) и сдвигом времени (+4)
+function groupChannels(list) {
+  const by = new Map();
+  list.forEach(ch => {
+    const shift = (ch.name.match(/ \+(\d+)\b/) || [])[1];
+    const quality = (ch.name.match(/\((\d+[pi])\)/) || ch.name.match(/\b(4K|FHD|HD|SD)\b/) || [])[1] || '';
+    const note = (ch.name.match(/\[[^\]]*\]/g) || []).join(' ');
+    const name = ch.name.replace(/\[[^\]]*\]|\(\d+[pi]\)| \+\d+\b|\b(4K|FHD|HD|SD)\b/g, '').replace(/\s+/g, ' ').trim();
+    const key = name.toLowerCase();
+    const c = by.get(key) || by.set(key, {name, logo:ch.logo, group:ch.group, variants:[]}).get(key);
+    if (c.group === 'Undefined') c.group = ch.group;
+    c.logo = c.logo || ch.logo;
+    c.variants.push({url:ch.url, shift:+shift || 0, q:parseInt(quality) || {'4K':2160, FHD:1080, HD:720, SD:576}[quality] || 0,
+      label:[shift ? '+' + shift : '', quality, note].filter(Boolean).join(' ') || 'вариант'});
+  });
+  by.forEach(c => {
+    c.variants.sort((a, b) => a.shift - b.shift || b.q - a.q);
+    const seen = {};
+    c.variants.forEach(v => { seen[v.label] = (seen[v.label] || 0) + 1; if (seen[v.label] > 1) v.label += ` (${seen[v.label]})`; });
+  });
+  return [...by.values()];
+}
+let tvTimer = 0;
+function showTvBar() {
+  const bar = $('#tv .btns'); if (!bar) return;
+  bar.style.opacity = 1; clearTimeout(tvTimer); tvTimer = setTimeout(() => bar.style.opacity = 0, 6000);
+}
+function openChannel(c) {
+  lastFocus = c.name;
+  const box = el('div'), v = el('video'), bar = el('div', 'btns'), msg = el('div');
+  box.id = 'tv'; box.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:6;background:#000';
+  v.style.cssText = 'width:100%;height:100%'; v.autoplay = true;
+  bar.style.cssText = 'position:absolute;top:1rem;left:1rem;right:1rem';
+  msg.style.cssText = 'position:absolute;bottom:2rem;left:2rem';
+  let cur = c.variants.find(x => x.url === state.tvVar[c.name]) || c.variants[0];
+  const button = (key, text, on, fn) => { const b = focusable(el('div', 'btn' + (on ? ' on' : ''), text), fn); b.dataset.key = key; bar.append(b); };
+  const draw = key => {
+    bar.textContent = '';
+    button('back', '‹ Назад · ' + c.name, false, closeChannel);
+    button('fav', state.tvFav[c.name] ? '★ В избранном' : '☆ В избранное', false, () => {
+      if (state.tvFav[c.name]) delete state.tvFav[c.name]; else state.tvFav[c.name] = 1;
+      save(); draw('fav');
+    });
+    if (c.variants.length > 1) c.variants.forEach((x, n) => button('v' + n, x.label, x === cur, () => { cur = x; state.tvVar[c.name] = x.url; save(); play(); draw('v' + n); }));
+    bar.querySelector(`[data-key="${key}"]`).focus(); showTvBar();
+  };
+  const play = () => { msg.textContent = ''; v.src = cur.url; };
+  v.onerror = () => { msg.textContent = 'Канал сейчас недоступен' + (c.variants.length > 1 ? ' — попробуйте другой вариант' : ''); showTvBar(); };
+  box.onmousemove = showTvBar;
+  box.append(v, bar, msg); document.body.append(box); play(); draw('back');
+}
+function closeChannel() {
+  const v = $('#tv video'); v.onerror = null; v.removeAttribute('src'); v.load(); $('#tv').remove();
+  const top = $('#main').scrollTop; render(); $('#main').scrollTop = top;
+  const b = [...document.querySelectorAll('#main [data-channel]')].find(e => e.dataset.channel === lastFocus) || $('#main .f');
+  b.focus({preventScroll:true});
+}
+
+let clearAsked = false;
+function drawHistory(main) {
+  const list = Object.values(state.history || {}).filter(h => state.items[h.id] && visible(state.items[h.id].item)).sort((a, b) => b.at - a.at);
+  if (!list.length) return main.append(el('h2', '', 'История пуста: включите любую серию'));
+  const bar = el('div', 'btns'), grid = el('div', 'grid');
+  // очистка по второму нажатию, чтобы не стереть случайно
+  const clear = focusable(el('div', 'btn', clearAsked ? 'Нажмите ещё раз, чтобы очистить' : '✕ Очистить историю'), () => {
+    if (clearAsked) { state.history = {}; save(); }
+    clearAsked = !clearAsked; render(); const b = $('#main .f'); if (b) b.focus();
+  });
+  bar.append(clear);
+  list.forEach(h => {
+    const c = card(state.items[h.id].item), d = new Date(h.at);
+    c.querySelector('.year').textContent = `${h.name} · ${h.pct > 90 ? 'досмотрено' : 'с ' + time(h.t)} · ${d.toLocaleString('ru', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'})}`;
+    grid.append(c);
+  });
+  main.append(bar, el('h2', '', 'Сначала недавнее'), grid);
+}
+
+function drawSettings(main) {
+  const group = title => { const g = el('div', 'btns'); main.append(el('h2', '', title), g); return g; };
+  const button = (parent, key, text, on, fn) => {
+    const b = focusable(el('div', 'btn' + (on ? ' on' : ''), text), fn); b.dataset.key = key; parent.append(b);
+  };
+  button(group('Источники с аккаунтом'), 'filmix', 'Filmix: ' + (state.settings.filmix && state.settings.filmix.linked ? 'привязан' : 'не привязан') + '  ›', false, () => {
+    view = 'filmix'; render(); $('#main .f').focus();
+  });
+  const lists = group('Мои списки');
+  HIDDEN_LISTS.forEach(k => button(lists, k, LISTS[k][0] + ' ' + LISTS[k][1] + '  ›', false, () => {
+    view = k; render(); const f = $('#main .f'); if (f) f.focus();
+  }));
+  Object.entries(SOURCES).forEach(([cat, list]) => {
+    if (cat === 'adult' && !state.settings.adult) return;
+    const box = group('Источник по умолчанию: ' + CATS[cat][1]);
+    if (!list.length) box.append(el('div', 'year', 'пока нет источников'));
+    list.forEach(name => button(box, cat + name, (defaultSource(cat) === name ? '✓ ' : '') + name, defaultSource(cat) === name, () => {
+      state.settings.def[cat] = name; save(); render(); $(`#main [data-key="${cat + name}"]`).focus();
+    }));
+  });
+  button(group('Взрослый контент'), 'adult', state.settings.adult ? 'Adult: включён' : 'Adult: выключен', state.settings.adult, () => askPin(() => {
+    state.settings.adult = !state.settings.adult; save(); menu(); render();
+  }));
+}
+
+// макет привязки: код ненастоящий, к Filmix запросов нет
+const FILMIX_SERVERS = ['filmixapp.cyou', 'filmixapp.vip', 'fxapp.biz'];
+function drawFilmix(main) {
+  const f = state.settings.filmix || (state.settings.filmix = {code:false, linked:false, server:FILMIX_SERVERS[0]});
+  const group = title => { const g = el('div', 'btns'); main.append(el('h2', '', title), g); return g; };
+  const button = (parent, key, text, on, fn) => {
+    const b = focusable(el('div', 'btn' + (on ? ' on' : ''), text), () => { fn(); save(); render(); ($(`#main [data-key="${key}"]`) || $('#main .f')).focus(); });
+    b.dataset.key = key; parent.append(b);
+  };
+  const acc = group('Аккаунт: ' + (f.linked ? 'привязан' : 'не привязан'));
+  if (f.linked) button(acc, 'unlink', 'Отвязать', false, () => f.linked = f.code = false);
+  else {
+    button(acc, 'code', 'Получить код', false, () => f.code = true);
+    if (f.code) button(acc, 'check', 'Проверить', false, () => { f.linked = true; f.code = false; });
+  }
+  if (f.code) main.append(el('h1', '', '7K2P'), el('div', 'year', 'пример кода — настоящий выдаст Filmix на телевизоре'));
+  group('Как привязать').parentNode.append(...[
+    '1. Нажмите «Получить код».',
+    '2. На телефоне или компьютере войдите в свой аккаунт Filmix и откройте filmix.my/consoles (меню «Приставки»).',
+    '3. Введите код с экрана телевизора.',
+    '4. Не закрывая этот экран, нажмите «Проверить».',
+    'Без привязки качество и часть функций ограничены. Токен и запросы идут по незашифрованному HTTP — пользуйтесь своей сетью.'
+  ].map(t => el('div', '', t)));
+  const srv = group('Адрес API-сервера (менять, только если каталог пуст)');
+  FILMIX_SERVERS.forEach(h => button(srv, h, (f.server === h ? '✓ ' : '') + h, f.server === h, () => f.server = h));
+  button(srv, 'reset', 'Сбросить', false, () => f.server = FILMIX_SERVERS[0]);
+}
+
+let pinTyped = '', pinDone = null;
+const pinOpen = () => $('#pin').style.display === 'grid';
+function askPin(done) { pinTyped = ''; pinDone = done; $('#pin').style.display = 'grid'; drawPin('', '1'); }
+function closePin() { $('#pin').style.display = 'none'; const b = $('#main [data-key="adult"]'); if (b) b.focus(); }
+function drawPin(message, focusKey) {
+  const win = el('div', 'win'), keys = el('div', 'keys');
+  win.append(el('h2', '', message || 'Введите PIN'), el('div', 'dots', '●'.repeat(pinTyped.length)), keys);
+  ['1','2','3','4','5','6','7','8','9','⌫','0','✕'].forEach(k => {
+    const b = focusable(el('div', 'btn', k), () => k === '✕' ? closePin() : pressPin(k));
+    b.dataset.key = k; keys.append(b);
+  });
+  $('#pin').textContent = ''; $('#pin').append(win);
+  win.querySelector(`[data-key="${focusKey}"]`).focus();
+}
+function pressPin(k) {
+  pinTyped = k === '⌫' ? pinTyped.slice(0, -1) : pinTyped + k;
+  if (pinTyped.length < 4) return drawPin('', k);
+  if (pinTyped === PIN) { pinDone(); return closePin(); }
+  pinTyped = ''; drawPin('Неверный PIN', '1');
+}
+function closeMenu() { $('#rail').classList.remove('open'); }
+const first = () => { const c = $('#main .card'); if (c) c.focus(); };
+// Enter в поле ищет; на телевизоре то же поле открывает экранную клавиатуру
+function search() {
+  view = 'search'; menu(); closeMenu(); render(); $('#main input').focus();
+}
+let query = '', found = null;
+function drawSearch(main) {
+  const input = focusable(el('input', 'btn'), () => runSearch(input.value));
+  input.value = query; input.placeholder = 'Название и Enter'; input.style.width = '30rem';
+  main.append(input);
+  if (!found) return;
+  section('Найдено: ' + query, found, 'grid');
+  if (!found.filter(visible).length) main.append(el('h2', '', 'Ничего не найдено'));
+}
+async function runSearch(q) {
+  if (!(q = q.trim())) return;
+  query = q;
+  const [vost, al] = await Promise.all([
+    call('/search', {name:q}).then(r => (r.data || []).map(item)).catch(() => []),
+    // в поиске AniLibria нет жанров, а без них не скрыть взрослое — берём карточки
+    alGet('/app/search/releases?query=' + encodeURIComponent(q)).then(list => Promise.all(list.filter(d => !d.is_blocked_by_geo).map(d => alGet('/anime/releases/' + d.id)))).then(list => list.map(alItem)).catch(() => [])
+  ]);
+  if (view !== 'search') return;
+  found = []; merge(found, vost, al); render(); ($('#main .card') || $('#main input')).focus();
+}
+
+const time = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+let source = '';
+async function openDetail(it) {
+  lastFocus = document.activeElement; current = it;
+  source = it.demo ? (it.sources.find(x => x.src === defaultSource(it.demo)) || it.sources[0]).src : ordered(it)[0].src;
+  $('#detail').style.display = 'block';
+  drawDetail([]);
+  if (it.demo) return;
+  loadEpisodes(it);
+  // ищем тот же тайтл в AniLibria, если в списке он пришёл только из AnimeVost
+  if (sourcesOf(it).some(s => s.src === 'AniLibria')) return;
+  const hits = await alGet('/app/search/releases?query=' + encodeURIComponent(it.name)).catch(() => []);
+  const hit = hits.map(alItem).find(h => keys(h).some(k => keys(it).includes(k)));
+  if (!hit || current !== it) return;
+  it.sources = sourcesOf(it).concat({src:'AniLibria', it:hit});
+  loadEpisodes(it);
+}
+async function loadEpisodes(it) {
+  const src = source, s = sourcesOf(it).find(x => x.src === src);
+  drawDetail([]);
+  let list = [];
+  if (src === 'AniLibria') {
+    const d = await alGet('/anime/releases/' + s.it.alId).catch(() => ({}));
+    const mark = m => m && m.start != null && m.stop != null ? {start:m.start, end:m.stop} : null;
+    list = (d.episodes || []).map(e => ({name:e.ordinal + ' серия', hd:e.hls_720 || e.hls_480, std:e.hls_480, preview:e.preview ? AL + e.preview.src : '', markers:{opening:mark(e.opening), ending:mark(e.ending)}}));
+  } else list = await call('/playlist', {id:s.it.id}).catch(() => []);
+  if (current === it && source === src) drawDetail(list.sort((a, b) => parseInt(a.name) - parseInt(b.name)));
+}
+function drawDetail(eps) {
+  const d = $('#detail'), it = current, r = state.items[it.id]; d.textContent = '';
+  const info0 = it.demo ? it : sourcesOf(it).find(x => x.src === source).it;
+  const top = el('div', 'top'), pic = el('div', 'pic'), info = el('div'), btns = el('div', 'btns');
+  pic.style.backgroundImage = info0.poster ? `url("${info0.poster}")` : 'linear-gradient(160deg,#2a2f45,#141620)';
+  const last = r && r.last;
+  const idx = last ? Math.max(0, eps.findIndex(e => e.name === last.name)) : 0;
+  const play = focusable(el('div', 'btn', it.demo ? 'Видео будет на телевизоре' : !eps.length ? 'Загрузка серий…' : last ? `▶ ${last.name} с ${time(last.t)}` : '▶ Смотреть'), () => eps.length && openPlayer(eps, idx));
+  btns.append(play);
+  Object.entries(LISTS).forEach(([k, [icon, label]]) => {
+    const b = focusable(el('div', 'btn' + (has(it.id, k) ? ' on' : ''), icon + ' ' + label), () => {
+      const l = rec(it).lists;
+      if (l[k]) delete l[k];
+      else { if (k !== 'fav') ['watching','planned','done','dropped','ignored'].forEach(x => delete l[x]); l[k] = 1; }
+      save(); drawDetail(eps); [...d.querySelectorAll('.btn')][Object.keys(LISTS).indexOf(k) + 1].focus();
+    });
+    btns.append(b);
+  });
+  info.append(el('h1', '', info0.name), el('div', 'year', info0.orig), el('div', '', [info0.year, info0.genre, info0.series, info0.rating && '★ ' + info0.rating + ' / 5'].filter(Boolean).join('  •  ')), el('div', 'desc', info0.desc), btns);
+  const sources = el('div', 'btns');
+  const list = it.demo ? it.sources.slice().sort((a, b) => (b.src === defaultSource(it.demo)) - (a.src === defaultSource(it.demo))) : ordered(it);
+  list.forEach(({src}) => {
+    const b = focusable(el('div', 'btn' + (src === source ? ' on' : ''), (src === source ? '✓ ' : '') + src), () => {
+      source = src;
+      if (it.demo) drawDetail([]); else loadEpisodes(it);
+      $(`#detail [data-key="src${src}"]`).focus();
+    });
+    b.dataset.key = 'src' + src; sources.append(b);
+  });
+  const voices = el('div', 'btns'); // у этих источников озвучка одна
+  voices.append(focusable(el('div', 'btn on', '✓ ' + (it.demo ? 'зависит от источника' : source)), () => {}));
+  top.append(pic, info); d.append(top, el('h2', '', 'Источник'), sources, el('h2', '', 'Озвучка'), voices, el('h2', '', 'Серии'));
+  const box = el('div', 'eps');
+  eps.forEach((e, n) => {
+    const x = focusable(el('div', 'ep'), () => openPlayer(eps, n)), p = el('div', 'pic');
+    p.style.backgroundImage = `url("${e.preview}")`;
+    const pos = state.pos[it.id + '/' + e.name];
+    if (pos) { const b = el('div', 'bar'), i = el('i'); i.style.width = pos.pct + '%'; b.append(i); p.append(b); if (pos.pct > 90) p.append(el('div', 'tag', '✓ просмотрено')); }
+    x.append(p, el('div', '', e.name)); box.append(x);
+  });
+  d.append(box); play.focus();
+}
+
+const video = $('video');
+let playing = null, skipTo = 0;
+function openPlayer(eps, n) {
+  const e = eps[n], key = current.id + '/' + e.name, pos = state.pos[key];
+  playing = {eps, n, e, key};
+  $('#player').style.display = 'block';
+  $('#hint').textContent = `${current.name} — ${e.name}  ·  ← → 10 сек  ·  OK пауза  ·  Esc назад`;
+  setTimeout(() => $('#hint').style.opacity = 0, 5000); $('#hint').style.opacity = 1;
+  video.src = e.hd || e.std;
+  video.onloadedmetadata = () => { if (pos && pos.pct < 95) video.currentTime = pos.t; video.play(); };
+  video.focus();
+}
+video.ontimeupdate = () => {
+  if (!playing || !video.duration) return;
+  const t = video.currentTime, m = playing.e.markers || {}, hit = [m.opening, m.ending].find(x => x && t >= x.start && t < x.end);
+  skipTo = hit ? hit.end : 0; $('#skip').style.display = hit ? 'block' : 'none';
+  if (t < 5) return;
+  const r = rec(current), pct = Math.round(t / video.duration * 100);
+  state.pos[playing.key] = r.last = {name:playing.e.name, t, pct};
+  state.history = state.history || {};
+  state.history[playing.key] = {id:current.id, name:playing.e.name, t, pct, at:Date.now()}; save();
+};
+video.onended = () => playing.n + 1 < playing.eps.length ? openPlayer(playing.eps, playing.n + 1) : closePlayer();
+function closePlayer() {
+  const eps = playing.eps;
+  playing = null; video.pause(); video.removeAttribute('src'); video.load();
+  $('#player').style.display = 'none';
+  drawDetail(eps);
+}
+function closeDetail() {
+  current = null; $('#detail').style.display = 'none'; render();
+  first();
+}
+
+function move(dir) {
+  const a = document.activeElement;
+  const scope = $('#tv') ? $('#tv') : pinOpen() ? $('#pin .win') : filtersOpen() ? $('.win') : current ? $('#detail') : $('#rail').classList.contains('open') ? $('#rail') : $('#main');
+  if (!scope.contains(a)) {
+    const f = scope.querySelector('.f');
+    if (f) return f.focus();
+    if (dir === 'ArrowLeft') { $('#rail').classList.add('open'); $('#rail .on').focus(); }
+    return;
+  }
+  const c = a.getBoundingClientRect(), horiz = dir === 'ArrowLeft' || dir === 'ArrowRight', sign = dir === 'ArrowLeft' || dir === 'ArrowUp' ? -1 : 1;
+  let best, score = Infinity;
+  scope.querySelectorAll('.f').forEach(e => {
+    if (e === a) return;
+    const r = e.getBoundingClientRect(), dx = r.x + r.width / 2 - c.x - c.width / 2, dy = r.y + r.height / 2 - c.y - c.height / 2;
+    const main = (horiz ? dx : dy) * sign, side = Math.abs(horiz ? dy : dx);
+    if (main <= 5 || (horiz && side > c.height / 2)) return;
+    const s = horiz ? main : main * 4 + side;
+    if (s < score) { score = s; best = e; }
+  });
+  if (best) {
+    best.focus({preventScroll:true});
+    best.scrollIntoView({block:'nearest', inline:'nearest'});
+    if (scope === $('#main') && $('#main .grid') && view === 'home' && [...$('#main .grid').children].slice(-14).includes(best) && !loading) more();
+  } else if (dir === 'ArrowLeft' && scope === $('#main')) {
+    lastFocus = a; $('#rail').classList.add('open'); $('#rail .on').focus();
+  } else if (dir === 'ArrowRight' && scope === $('#rail')) { closeMenu(); (lastFocus && lastFocus.isConnected ? lastFocus : $('#main .card')).focus(); }
+  else if (dir === 'ArrowUp') scope.scrollTop = 0;
+}
+document.addEventListener('keydown', ev => {
+  const k = ev.key, back = k === 'Escape' || k === 'Backspace';
+  if (pinOpen() && /^\d$/.test(k)) return pressPin(k);
+  if (!back && k !== 'Enter' && !k.startsWith('Arrow')) return;
+  if (ev.target.tagName === 'INPUT' && (k === 'Backspace' || k === 'ArrowLeft' && ev.target.selectionStart > 0 || k === 'ArrowRight' && ev.target.selectionStart < ev.target.value.length)) return;
+  ev.preventDefault();
+  if ($('#tv')) { showTvBar(); if (back) closeChannel(); else if (k === 'Enter') document.activeElement.click(); else move(k); return; }
+  if (pinOpen() && k === 'Backspace') return pressPin('⌫');
+  if (playing) {
+    if (back) closePlayer();
+    else if (k === 'Enter') skipTo ? video.currentTime = skipTo : video.paused ? video.play() : video.pause();
+    else if (k === 'ArrowLeft') video.currentTime -= 10;
+    else if (k === 'ArrowRight') video.currentTime += 10;
+  } else if (back) {
+    if (pinOpen()) closePin();
+    else if (filtersOpen()) closeFilters();
+    else if (current) closeDetail();
+    else if (HIDDEN_LISTS.includes(view)) { const k = view; view = 'settings'; render(); $(`#main [data-key="${k}"]`).focus(); }
+    else if (view === 'filmix') { view = 'settings'; render(); $('#main [data-key="filmix"]').focus(); }
+    else if ($('#rail').classList.contains('open')) { closeMenu(); first(); }
+  } else if (k === 'Enter') document.activeElement.click();
+  else move(k);
+});
+
+menu(); render(); fetchPages(1).then(() => { render(); first(); }, failed);
+</script>
+</body>
+</html>

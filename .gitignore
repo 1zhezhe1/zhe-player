@@ -1,0 +1,10 @@
+scripts/
+.claude/skills/
+node_modules/
+*.wgt
+.superpowers/
+tests/fixtures/doramy/
+tests/fixtures/doramaland/
+tests/fixtures/lostfilms/
+tests/fixtures/pornhub/
+docs/filmix-instrukciya.md
