@@ -6,6 +6,9 @@
   var SECTIONS = {doramy: 'doramy', film: 'filmy'};
   var HOSTS = [[/(^|\.)vk\.com$|(^|\.)vkvideo\.ru$/, 'vk', 'VK'], [/(^|\.)ok\.ru$/, 'ok', 'OK'], [/(^|\.)mail\.ru$/, 'mail', 'Mail.ru'], [/kodik/, 'kodik', 'Kodik']];
 
+  var COUNTRIES = ['Южная Корея', 'Китай', 'Япония', 'Таиланд', 'Тайвань', 'Гонконг', 'Филиппины', 'Вьетнам', 'Индонезия', 'Индия', 'Турция'];
+  function country(parts) { return parts.filter(function (p) { return COUNTRIES.indexOf(p) !== -1; })[0] || ''; }
+
   function decode(s) {
     return String(s || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&laquo;/g, '«').replace(/&raquo;/g, '»')
       .replace(/&nbsp;/g, ' ').replace(/&hellip;/g, '…').replace(/&mdash;/g, '—');
@@ -34,7 +37,7 @@
         id: id, title: title, names: names(first(b, /<div class="original-title[^"]*">([\s\S]*?)<\/div>/)),
         poster: full(first(b, /data-src="([^"]+)"/)), type: film ? 'фильм' : 'сериал', category: film ? 'film' : 'doramy',
         year: parseInt(meta.filter(function (m) { return /^(19|20)\d\d$/.test(m); })[0], 10) || null,
-        genres: meta.filter(function (m) { return /^[а-яё]/.test(m); }), rating: rating || null,
+        country: country(meta), genres: meta.filter(function (m) { return /^[а-яё]/.test(m); }), rating: rating || null,
         seriesLabel: text(first(b, /badge-danger[^"]*">([\s\S]*?)<\/span>/))
       });
     }).filter(Boolean);
@@ -47,7 +50,7 @@
     return item({
       id: id, title: text(first(html, /<h1[^>]*>([\s\S]*?)<\/h1>/)), names: names(first(html, /<div class="original-title[^"]*">([\s\S]*?)<\/div>/)),
       poster: full(first(html, /property="og:image" content="([^"]+)"/)), category: film ? 'film' : 'doramy', type: film ? 'фильм' : 'сериал',
-      year: parseInt(field('copyrightYear'), 10) || null, genres: words(field('genre')), description: description, rating: width ? width / 20 : null
+      year: parseInt(field('copyrightYear'), 10) || null, country: country(field('countryOfOrigin').split(/\s*[,\/]\s*/)), genres: words(field('genre')), description: description, rating: width ? width / 20 : null
     });
   }
 
@@ -100,10 +103,15 @@
     details: function (id) { return page(id).then(function (html) { return parseDetails(html, id); }); },
     episodes: function (id) {
       return page(id).then(function (html) {
-        if (html.indexOf('playlists-ajax') === -1) return kodik(html);
+        // только плеер vibix, привязанный к сайту: говорим об этом, а не «нет серий»
+        var closed = function (found) {
+          if (found.length || html.indexOf('vibixpl') === -1) return found;
+          var e = new Error('плеер привязан к сайту'); e.code = 'PLAYER'; throw e;
+        };
+        if (html.indexOf('playlists-ajax') === -1) return closed(kodik(html));
         return ZP.http.getJSON(SITE + '/engine/ajax/playlists.php?news_id=' + parseInt(id, 10) + '&xfield=playlist').then(function (r) {
           var found = playlist(r && r.response);
-          return found.length ? found : kodik(html);
+          return closed(found.length ? found : kodik(html));
         });
       });
     }

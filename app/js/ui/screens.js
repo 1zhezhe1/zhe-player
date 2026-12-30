@@ -1,12 +1,12 @@
 (function () {
   var ZP = window.ZP, ui = ZP.ui, $ = ui.$, el = ui.el, button = ui.button;
   var feeds = {}, catalogs = {};
-  var filters = {genres: [], year: '', type: '', sort: ''};
+  var filters = {genres: [], year: '', type: '', sort: '', country: ''};
   var shown = 28, filterCategory = '';
-  function clearFilters() { filters = {genres: [], year: '', type: '', sort: ''}; }
+  function clearFilters() { filters = {genres: [], year: '', type: '', sort: '', country: ''}; }
 
   ui.resetFeeds = function () { feeds = {}; shown = 28; clearFilters(); };
-  function activeFilters() { return filters.genres.length + [filters.year, filters.type, filters.sort].filter(Boolean).length; }
+  function activeFilters() { return filters.genres.length + [filters.year, filters.type, filters.sort, filters.country].filter(Boolean).length; }
 
   // ---------- загрузка раздела ----------
 
@@ -79,7 +79,7 @@
     section(main, '★ Избранное', ui.store.list('fav').filter(inCategory), 'row');
     section(main, 'Продолжить просмотр', ui.store.continueList().filter(inCategory), 'row');
     var bar = el('div', 'btns'), n = activeFilters();
-    button(bar, 'filters', n ? '☰ Фильтры (' + n + '): ' + filters.genres.concat(filters.year, filters.type, filters.sort ? 'по рейтингу' : '').filter(Boolean).join(', ') : '☰ Фильтры', n > 0, openFilters);
+    button(bar, 'filters', n ? '☰ Фильтры (' + n + '): ' + filters.genres.concat(filters.country, filters.year, filters.type, filters.sort ? 'по рейтингу' : '').filter(Boolean).join(', ') : '☰ Фильтры', n > 0, openFilters);
     if (f.errors.length) button(bar, 'retry', 'Не загрузилось: ' + f.errors.join(', ') + ' — Повторить', false, function () { f.errors = []; if (n) applyFilters(category); else loadMore(category); });
     main.appendChild(bar);
     if (!n) collections(main, category);
@@ -297,7 +297,7 @@
 
     var actions = group('Фильтры');
     button(actions, 'show', 'Показать', false, ui.closeFilters).classList.add('main');
-    option(actions, 'reset', '✕ Сбросить', false, function () { filters = {genres: [], year: '', type: '', sort: ''}; });
+    option(actions, 'reset', '✕ Сбросить', false, function () { filters = {genres: [], year: '', type: '', sort: '', country: ''}; });
     var count = {}, types = {};
     all.forEach(function (i) {
       i.genres.forEach(function (g) { count[g] = (count[g] || 0) + 1; });
@@ -311,6 +311,16 @@
         var on = filters.genres.indexOf(g) !== -1;
         option(genres, g, g, on, function () { filters.genres = on ? filters.genres.filter(function (x) { return x !== g; }) : filters.genres.concat(g); });
       });
+    // страны есть не у всех источников: без них тайтл под этот фильтр не попадает
+    if (category === 'doramy') {
+      var lands = {};
+      all.forEach(function (i) { if (i.country) lands[i.country] = (lands[i.country] || 0) + 1; });
+      if (filters.country && !lands[filters.country]) lands[filters.country] = 0;
+      var countries = group('Страна');
+      [''].concat(Object.keys(lands).sort(function (a, b) { return lands[b] - lands[a]; })).forEach(function (c) {
+        option(countries, 'c' + c, c || 'любая', filters.country === c, function () { filters.country = c; });
+      });
+    }
     var years = group('Год');
     [''].concat(ZP.YEARS).forEach(function (y) { option(years, 'y' + y, y || 'любой', filters.year === y, function () { filters.year = y; }); });
     var kinds = group('Тип');

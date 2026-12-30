@@ -81,14 +81,17 @@
     }, function (e) {
       if (!current()) return;
       mine.episodes = [];
-      mine.error = e.code === 'CHALLENGE' ? 'Сайт требует проверку браузера — из приложения не открыть' : 'Не удалось загрузить серии';
+      mine.error = e.code === 'CHALLENGE' ? 'Сайт требует проверку браузера — из приложения не открыть'
+        : e.code === 'PLAYER' ? 'Плеер этого тайтла привязан к сайту — из приложения не открыть' : 'Не удалось загрузить серии';
+      if (e.code === 'PLAYER') mine.empty[sourceId] = true;
       draw();
+      fallback(mine);
     });
   }
 
   // у источника нет видео — берём следующий, пока зритель не выбрал источник сам
   function fallback(mine) {
-    if (t !== mine || mine.manual || !mine.episodes || mine.episodes.length || mine.error) return;
+    if (t !== mine || mine.manual || !mine.episodes || mine.episodes.length || (mine.error && !mine.empty[mine.source])) return;
     var next = mine.sources.filter(function (s) { return !mine.empty[s.sourceId]; })[0];
     if (next) select(next.sourceId);
   }

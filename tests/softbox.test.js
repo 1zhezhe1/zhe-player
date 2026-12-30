@@ -16,6 +16,7 @@ test('list page', async () => {
   assert.strictEqual(asked, 'https://softboxdorama.com/doramy/page/2/');
   assert.strictEqual(r.hasMore, true);
   const i = r.items[0];
+  assert.strictEqual(i.country, 'Южная Корея');
   assert.deepStrictEqual([i.id, i.title, i.originalTitle, i.year, i.genres, i.rating, i.category, i.seriesLabel, i.poster],
     ['1065-signal-2', 'Сигнал 2', 'Signal: Part 2', 2026, ['драма', 'комедия'], 4.5, 'doramy', 'Серия 8 из 8', 'https://softboxdorama.com/uploads/p.jpg']);
 });
@@ -27,9 +28,9 @@ test('episodes: players of one episode become a choice, unknown hosts are droppe
   assert.deepStrictEqual(eps.map(e => [e.number, e.voices.map(v => v.name)]), [[1, ['OK']], [2, ['VK', 'Mail.ru']]]);
   assert.strictEqual(eps[1].voices[0].embedUrl, 'https://vk.com/video_ext.php?oid=1&id=2');
 });
-test('kodik frame when there is no playlist, nothing for the site-bound player', async () => {
+test('kodik frame when there is no playlist, an explanation for the site-bound player', async () => {
   ZP.http.getText = async () => '<iframe class="x" src="//kodikdb.com/uv/1/2/720p"></iframe>';
   assert.strictEqual((await A.episodes('991-x'))[0].voices[0].embedUrl, 'https://kodikdb.com/uv/1/2/720p');
   ZP.http.getText = async () => '<ins class="vibixpl" data-id="1"></ins>';
-  assert.deepStrictEqual(await A.episodes('1065-x'), []);
+  await assert.rejects(A.episodes('1065-x'), {code: 'PLAYER'});
 });

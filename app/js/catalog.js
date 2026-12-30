@@ -11,7 +11,8 @@
       return !ignored.has(i.sourceId + ':' + i.id)
         && filters.genres.every(function (g) { return i.genres.indexOf(g) !== -1; })
         && (!range || (i.year >= range[0] && i.year <= range[1]))
-        && (!filters.type || i.type === filters.type);
+        && (!filters.type || i.type === filters.type)
+        && (!filters.country || i.country === filters.country);
     });
     if (filters.sort !== 'rating') return list;
     var score = function (i) { return ((i.ratingSum || (i.rating || 0) * (i.votes || 0)) + 70) / ((i.votes || 0) + 20); };

@@ -18,6 +18,7 @@
   function image(size, p) { return p ? IMG + size + p : ''; }
   function today() { return new Date().toISOString().slice(0, 10); }
 
+  var COUNTRIES = {KR: 'Южная Корея', CN: 'Китай', JP: 'Япония', TH: 'Таиланд', TW: 'Тайвань', HK: 'Гонконг', PH: 'Филиппины', VN: 'Вьетнам', ID: 'Индонезия', IN: 'Индия', TR: 'Турция'};
   function categoryOf(d, kind) {
     var ids = d.genre_ids || (d.genres || []).map(function (g) { return g.id; });
     var countries = d.origin_country || [];
@@ -33,6 +34,7 @@
       poster: image('w342', d.poster_path), year: parseInt(date, 10) || null, type: kind === 'movie' ? 'фильм' : 'сериал',
       description: d.overview || '', genres: ids.map(function (i) { return GENRES[kind][i]; }).filter(Boolean),
       rating: d.vote_average ? Math.round(d.vote_average * 5) / 10 : null, votes: d.vote_count || 0, seriesLabel: '',
+      country: (d.origin_country || []).map(function (c) { return COUNTRIES[c]; }).filter(Boolean)[0] || '',
       category: categoryOf(d, kind), date: date
     };
   }
@@ -62,6 +64,8 @@
       });
       if (ids.some(function (i) { return !i; })) return Promise.resolve({results: [], total_pages: 0});
       if (ids.length) params.with_genres = (params.with_genres ? [params.with_genres] : []).concat(ids).join(',');
+      var code = f.country && Object.keys(COUNTRIES).filter(function (c) { return COUNTRIES[c] === f.country; })[0];
+      if (code && category === 'doramy') params.with_origin_country = code;
       var range = YEARS[f.year];
       if (range) {
         params[dateField + '.gte'] = range[0] + '-01-01';
