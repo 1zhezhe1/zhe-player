@@ -37,6 +37,7 @@
   }
   function merged(category) {
     var f = feed(category), lists = f.filtered || ui.sourcesFor(category).map(function (a) { return {sourceId: a.id, items: f.items[a.id] || []}; });
+    lists.forEach(function (l) { var a = ui.adapter(l.sourceId); l.info = !!(a && a.info); });
     var list = ui.store.visible(ZP.mergeSources(lists, ui.defaultSource(category)));
     return list.filter(function (i) { return !ui.store.has(i, 'ignored'); });
   }

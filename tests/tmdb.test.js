@@ -26,6 +26,20 @@ test('filters are sent to the server', async () => {
   assert.deepStrictEqual([q.get('with_genres'), q.get('primary_release_date.gte'), q.get('primary_release_date.lte'), q.get('sort_by'), q.get('include_adult')],
     ['35', '2024-01-01', '2024-12-31', 'vote_average.desc', 'false']);
 });
+test('newest first', async () => {
+  serve(u => ({total_pages: 1, results: u.pathname.endsWith('/tv') ? [{id: 1, name: 'Старый', first_air_date: '2001-01-01', genre_ids: [16]}]
+    : [{id: 2, title: 'Новый', release_date: '2026-05-05', genre_ids: [16]}]}));
+  assert.deepStrictEqual((await A.latest(1, 'cartoon')).items.map(i => i.title), ['Новый', 'Старый']);
+  assert.strictEqual(new URL(asked[1]).searchParams.get('sort_by'), 'primary_release_date.desc');
+});
+test('the catalog of descriptions goes after video sources', () => {
+  require('../app/js/store.js'); require('../app/js/catalog.js');
+  const it = (id, title) => ({id, title, year: 2026, genres: []});
+  const lists = [{sourceId: 'tmdb', info: true, items: [it('t1', 'Только TMDB'), it('t2', 'Общий')]}, {sourceId: 'v', items: [it('1', 'Новинка'), it('2', 'Общий')]}];
+  const out = ZP.mergeSources(lists, 'v');
+  assert.deepStrictEqual(out.map(i => i.title), ['Новинка', 'Общий', 'Только TMDB']);
+  assert.deepStrictEqual(out[1].sources.map(s => s.sourceId), ['v', 'tmdb']);
+});
 test('details: cast, trailer, age, next episode, other titles', async () => {
   serve(() => ({id: 5, name: 'Сериал', original_name: 'Show', first_air_date: '2024-03-01', genres: [{id: 18}], origin_country: ['KR'],
     alternative_titles: {results: [{title: 'Other name'}]}, aggregate_credits: {cast: [{id: 9, name: 'Актёр', roles: [{character: 'Герой'}]}]},

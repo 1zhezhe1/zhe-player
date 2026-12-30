@@ -44,7 +44,9 @@
   ui.defaultSource = function (category) {
     var list = ui.sourcesFor(category), saved = ui.store.settings().def[category];
     if (list.some(function (a) { return a.id === saved; })) return saved;
-    return list.length ? list[0].id : '';
+    // пока не выбрано вручную, порядок задаёт источник с видео, а не каталог описаний
+    var main = list.filter(function (a) { return !a.info; })[0] || list[0];
+    return main ? main.id : '';
   };
   // приложение само помечает, из какого источника тайтл
   ui.tag = function (sourceId, items) {

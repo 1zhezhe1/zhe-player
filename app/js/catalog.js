@@ -18,7 +18,8 @@
     return list.sort(function (a, b) { return score(b) - score(a); });
   };
 
-  // общий список раздела: источники по очереди, начиная с источника по умолчанию
+  // общий список раздела: источники с видео по очереди, начиная с источника по умолчанию;
+  // источник-описание (info) идёт после них, если его самого не выбрали по умолчанию
   ZP.mergeSources = function (lists, defaultId) {
     var ordered = lists.slice().sort(function (a, b) { return (b.sourceId === defaultId) - (a.sourceId === defaultId); });
     var result = [], byKey = new Map(), length = Math.max.apply(null, [0].concat(ordered.map(function (l) { return l.items.length; })));
@@ -41,7 +42,10 @@
       }
       keys.forEach(function (k) { byKey.set(k, same); });
     };
-    for (var n = 0; n < length; n++) ordered.forEach(function (l) { if (l.items[n]) add(l.sourceId, l.items[n]); });
+    var later = function (l) { return l.info && l.sourceId !== defaultId; };
+    [ordered.filter(function (l) { return !later(l); }), ordered.filter(later)].forEach(function (group) {
+      for (var n = 0; n < length; n++) group.forEach(function (l) { if (l.items[n]) add(l.sourceId, l.items[n]); });
+    });
     return result;
   };
 

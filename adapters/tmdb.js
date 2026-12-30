@@ -33,7 +33,7 @@
       poster: image('w342', d.poster_path), year: parseInt(date, 10) || null, type: kind === 'movie' ? 'фильм' : 'сериал',
       description: d.overview || '', genres: ids.map(function (i) { return GENRES[kind][i]; }).filter(Boolean),
       rating: d.vote_average ? Math.round(d.vote_average * 5) / 10 : null, votes: d.vote_count || 0, seriesLabel: '',
-      category: categoryOf(d, kind)
+      category: categoryOf(d, kind), date: date
     };
   }
   function items(list, kind) {
@@ -54,7 +54,8 @@
     var list = queries(category).filter(function (q) { return !f.type || (q[0] === 'movie') === (f.type === 'фильм'); });
     return Promise.all(list.map(function (q) {
       var kind = q[0], dateField = kind === 'movie' ? 'primary_release_date' : 'first_air_date';
-      var params = Object.assign({page: page, include_adult: false, sort_by: 'popularity.desc'}, q[1]);
+      // новое сверху; порог голосов отсекает пустые карточки без перевода и постера
+      var params = Object.assign({page: page, include_adult: false, sort_by: dateField + '.desc', 'vote_count.gte': 3}, q[1]);
       params[dateField + '.lte'] = today();
       var ids = f.genres.map(function (name) {
         return Object.keys(GENRES[kind]).filter(function (i) { return GENRES[kind][i] === name; })[0];
@@ -74,6 +75,8 @@
         all = all.concat(items(r.results, r.kind));
         if (page < r.total_pages) more = true;
       });
+      // сериалы и фильмы приходят двумя списками: сводим по дате
+      all.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
       return {items: all.filter(function (i) { return i.category === category; }), hasMore: more};
     });
   }
