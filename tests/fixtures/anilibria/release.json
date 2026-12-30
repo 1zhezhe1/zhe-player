@@ -1,0 +1,212 @@
+{
+ "id": 10303,
+ "type": {
+  "value": "TV",
+  "description": "ТВ"
+ },
+ "year": 2026,
+ "name": {
+  "main": "Токийские мстители: Арка Трёх Небожителей",
+  "english": "Tokyo Revengers: Santen Sensou-hen",
+  "alternative": null
+ },
+ "alias": "tokyo-revengers-santen-sensou-hen",
+ "season": {
+  "value": "autumn",
+  "description": "Осень"
+ },
+ "shikimori": {
+  "id": 59088,
+  "url": "https://shikimori.io/animes/59088",
+  "votes": 647,
+  "rating": 7.74
+ },
+ "mal": {
+  "id": 59088,
+  "url": "https://myanimelist.net/anime/59088",
+  "votes": 15026,
+  "rating": 7.61
+ },
+ "rating": {
+  "average": 9.44,
+  "votes": 371,
+  "distribution": {
+   "1": 11,
+   "2": 1,
+   "3": 0,
+   "4": 3,
+   "5": 0,
+   "6": 3,
+   "7": 5,
+   "8": 17,
+   "9": 23,
+   "10": 308
+  }
+ },
+ "poster": {
+  "src": "/storage/releases/posters/10303/iwZVIlirrwj5aqJhHTVwbsvpDN5ID3RE.jpg",
+  "preview": "/storage/releases/posters/10303/iwZVIlirrwj5aqJhHTVwbsvpDN5ID3RE.jpg",
+  "thumbnail": "/storage/releases/posters/10303/dtk4qUsGYFpjp4RCuVrnPZ8mUwiFkIJ1.jpg",
+  "optimized": {
+   "src": "/storage/releases/posters/10303/BclGmQksf4uKL6OMMm0CRVXTjJ0dHeql.webp",
+   "preview": "/storage/releases/posters/10303/BclGmQksf4uKL6OMMm0CRVXTjJ0dHeql.webp",
+   "thumbnail": "/storage/releases/posters/10303/pnuNqJ7EfTkaq9F4Z2MmrsZYVL1p9Poc.webp"
+  }
+ },
+ "fresh_at": "2026-12-30T00:19:39+00:00",
+ "created_at": "2026-08-18T22:42:52+00:00",
+ "updated_at": "2026-12-30T02:53:20+00:00",
+ "is_ongoing": true,
+ "age_rating": {
+  "value": "R16_PLUS",
+  "label": "16+",
+  "is_adult": false,
+  "description": "Для людей, достигших возраста шестнадцати лет (16+)"
+ },
+ "publish_day": {
+  "value": 1,
+  "description": "Понедельник"
+ },
+ "description": "«Токийской свастики» больше нет, и в столице наступает эпоха Трёх небожителей, когда власть поделена между тремя крупнейшими бандами — «Брахманами», «Рокухара Танда» и «Свастикой Канто».\r\nВ очередной раз вернувшись в прошлое, Такэмичи терпит неудачу в попытке спасти Майки. Оказавшись вновь в настоящем, он получает способность видеть будущее. Видения предупреждают его о смертельных ранениях Дракена и опасности, грозящей Сэнджу Кавараги, и Такэмичи не теряет надежды изменить трагичный исход в будущем.\r\nВпереди весь город ждёт масштабное противостояние, которое должно определить верховного правителя преступного мира.",
+ "notification": null,
+ "episodes_total": 13,
+ "external_player": null,
+ "is_in_production": true,
+ "is_blocked_by_geo": false,
+ "is_blocked_by_copyrights": false,
+ "is_comments_closed": false,
+ "comments_count": 33,
+ "added_in_users_favorites": 4841,
+ "average_duration_of_episode": 23,
+ "added_in_planned_collection": 407,
+ "added_in_watched_collection": 93,
+ "added_in_watching_collection": 905,
+ "added_in_postponed_collection": 20,
+ "added_in_abandoned_collection": 15,
+ "genres": [
+  {
+   "id": 4,
+   "name": "Сёнен",
+   "image": {
+    "preview": "/storage/anime/genres/images/4/oAQLJ2m8Avg6WjnP8Rog5Y5jrhakGDcn.jpg",
+    "thumbnail": "/storage/anime/genres/images/4/cUHVpvCoFBu21g9jvg1i84o1sSrEcmjo.jpg",
+    "optimized": {
+     "preview": "/storage/anime/genres/images/4/O1OfljPnCHTbJBDMFGQ5gGRkoKUPqDhc.webp",
+     "thumbnail": "/storage/anime/genres/images/4/Ht1MUCZDOvpeQzqLJmFwLU8Mb7TDEI4n.webp"
+    }
+   },
+   "total_releases": 336
+  },
+  {
+   "id": 14,
+   "name": "Экшен",
+   "image": {
+    "preview": "/storage/anime/genres/images/14/J9ou9G24zn52rBT56xS97d6edBtCKuhk.jpg",
+    "thumbnail": "/storage/anime/genres/images/14/CTkgLBcRUdQpGmpWo83NzYDCNt2icSg7.jpg",
+    "optimized": {
+     "preview": "/storage/anime/genres/images/14/Go3wt8lgNzQ3kYpqqsvnUgEGdsPtg1aa.webp",
+     "thumbnail": "/storage/anime/genres/images/14/e4z8TrllSofFxu7urymxIJjgX4e5xP6D.webp"
+    }
+   },
+   "total_releases": 718
+  },
+  {
+   "id": 8,
+   "name": "Драма",
+   "image": {
+    "preview": "/storage/anime/genres/images/8/wKIdBnc5dWmIqWxZssGDtNISZBTSeecL.jpg",
+    "thumbnail": "/storage/anime/genres/images/8/ayf1eE1bSvIE39WmqWkD9xoP9HDAZBX1.jpg",
+    "optimized": {
+     "preview": "/storage/anime/genres/images/8/pNGtnScVZRSeBqCxZL37nqMPxqJwh55H.webp",
+     "thumbnail": "/storage/anime/genres/images/8/sHY3Qyor1tLBRV0kvG5aGZA71MnA9HPv.webp"
+    }
+   },
+   "total_releases": 377
+  }
+ ],
+ "background_covers": [
+  {
+   "preview": "/storage/releases/background-covers/10303/mp01gGsN6lzv1SQlyeb8ziWaTt8rEwFr.jpg",
+   "thumbnail": "/storage/releases/background-covers/10303/MAT0WRojq1rEATTfzM6nRwSznwQ7xnOB.jpg"
+  },
+  {
+   "preview": "/storage/releases/background-covers/10303/0mzSt7SutlxDNh115l4S6k21KSXeNcda.jpg",
+   "thumbnail": "/storage/releases/background-covers/10303/WEt5Kbz13Y3QengJCDVew3R0ljSd19uU.jpg"
+  },
+  {
+   "preview": "/storage/releases/background-covers/10303/EJwoVTp1lMWBg153yNGCywuvRFvwuNjY.jpg",
+   "thumbnail": "/storage/releases/background-covers/10303/Cgj4yCUXwWpVKyzC1Szxuf02MVhBi7pj.jpg"
+  }
+ ],
+ "sponsors": [],
+ "episodes": [
+  {
+   "id": "a2e8f56f-85e8-4e95-8844-3a117b67fc5e",
+   "name": "Расставание",
+   "ordinal": 1,
+   "opening": {
+    "stop": 181,
+    "start": 91
+   },
+   "ending": {
+    "stop": 1419,
+    "start": 1329
+   },
+   "preview": {
+    "src": "/storage/releases/episodes/previews/10303/1/XuA9iLxGYil5ZvbB.jpg",
+    "preview": "/storage/releases/episodes/previews/10303/1/XuA9iLxGYil5ZvbB.jpg",
+    "thumbnail": "/storage/releases/episodes/previews/10303/1/XuA9iLxGYil5ZvbB__d45329d4f05e208c4650c7eed50d7edb.jpg",
+    "optimized": {
+     "src": "/storage/releases/episodes/previews/10303/1/XuA9iLxGYil5ZvbB__82e8a0bb7b87b7005b99d3df984b00cb.webp",
+     "preview": "/storage/releases/episodes/previews/10303/1/XuA9iLxGYil5ZvbB__82e8a0bb7b87b7005b99d3df984b00cb.webp",
+     "thumbnail": "/storage/releases/episodes/previews/10303/1/XuA9iLxGYil5ZvbB__972dedc4cb4ee5bcaf1cfd26590171c7.webp"
+    }
+   },
+   "hls_480": "https://cache.libria.fun/videos/media/ts/10303/1/480/3a0c7801977e452b27b0fc6816d85e1c.m3u8?countryIso=LT&isAuthorized=0&isWithVideoAds=1&isWithVideoAdsAlways=1",
+   "hls_720": "https://cache.libria.fun/videos/media/ts/10303/1/720/8d675adb86c56a860061fa2dd0013ef1.m3u8?countryIso=LT&isAuthorized=0&isWithVideoAds=1&isWithVideoAdsAlways=1",
+   "hls_1080": "https://cache.libria.fun/videos/media/ts/10303/1/1080/ae74b2731532e16984586f843c3eb1e6.m3u8?countryIso=LT&isAuthorized=0&isWithVideoAds=1&isWithVideoAdsAlways=1",
+   "duration": 1469,
+   "rutube_id": null,
+   "youtube_id": null,
+   "updated_at": "2026-10-05T15:52:10+00:00",
+   "published_at": "2026-10-05T15:32:18+00:00",
+   "sort_order": 1,
+   "release_id": 10303,
+   "name_english": null
+  },
+  {
+   "id": "a2f7bfba-09a8-4831-8538-9f45ff161c06",
+   "name": "Оставшись позади",
+   "ordinal": 2,
+   "opening": {
+    "stop": 159,
+    "start": 69
+   },
+   "ending": {
+    "stop": 1419,
+    "start": 1329
+   },
+   "preview": {
+    "src": "/storage/releases/episodes/previews/10303/2/YYIW3OujU9sLrkrY.jpg",
+    "preview": "/storage/releases/episodes/previews/10303/2/YYIW3OujU9sLrkrY.jpg",
+    "thumbnail": "/storage/releases/episodes/previews/10303/2/YYIW3OujU9sLrkrY__59788457ab7961ff24bfb397492a69f4.jpg",
+    "optimized": {
+     "src": "/storage/releases/episodes/previews/10303/2/YYIW3OujU9sLrkrY__3779b4fbe3789840d6d827cd9eefb64f.webp",
+     "preview": "/storage/releases/episodes/previews/10303/2/YYIW3OujU9sLrkrY__3779b4fbe3789840d6d827cd9eefb64f.webp",
+     "thumbnail": "/storage/releases/episodes/previews/10303/2/YYIW3OujU9sLrkrY__fb0c647ce848842634808150dda51300.webp"
+    }
+   },
+   "hls_480": "https://cache.libria.fun/videos/media/ts/10303/2/480/16773665a30d45526c2bacb1bb9b648f.m3u8?countryIso=LT&isAuthorized=0&isWithVideoAds=1&isWithVideoAdsAlways=1",
+   "hls_720": "https://cache.libria.fun/videos/media/ts/10303/2/720/b6222f6c838a8d46fcc640a2f692b2f0.m3u8?countryIso=LT&isAuthorized=0&isWithVideoAds=1&isWithVideoAdsAlways=1",
+   "hls_1080": "https://cache.libria.fun/videos/media/ts/10303/2/1080/8a16a8dbc35203daad5ee5d074fe4a73.m3u8?countryIso=LT&isAuthorized=0&isWithVideoAds=1&isWithVideoAdsAlways=1",
+   "duration": 1469,
+   "rutube_id": null,
+   "youtube_id": null,
+   "updated_at": "2026-10-13T00:21:04+00:00",
+   "published_at": "2026-10-12T23:59:32+00:00",
+   "sort_order": 2,
+   "release_id": 10303,
+   "name_english": null
+  }
+ ]
+}

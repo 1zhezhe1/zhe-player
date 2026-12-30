@@ -1,0 +1,71 @@
+[
+ {
+  "name": "1 серия",
+  "hd": "http://video.animetop.info/720/353779084.mp4",
+  "std": "http://video.animetop.info/353779084.mp4",
+  "preview": "http://media.animetop.info/img/353779084.jpg",
+  "thumbnails": "https://media.animetop.info/thumbs/353779084.vtt",
+  "markers": {
+   "intro": null,
+   "opening": {
+    "start": 1.4,
+    "end": 151.0,
+    "source": "auto"
+   },
+   "ending": {
+    "start": 1223.6,
+    "end": 1318.2,
+    "source": "auto"
+   },
+   "midrolls": []
+  }
+ },
+ {
+  "name": "2 серия",
+  "hd": "http://video.animetop.info/720/674426218.mp4",
+  "std": "http://video.animetop.info/674426218.mp4",
+  "preview": "http://media.animetop.info/img/674426218.jpg",
+  "thumbnails": "https://media.animetop.info/thumbs/674426218.vtt",
+  "markers": {
+   "intro": null,
+   "opening": {
+    "start": 1.4,
+    "end": 151.6,
+    "source": "auto"
+   },
+   "ending": {
+    "start": 1072.6,
+    "end": 1181.6,
+    "source": "auto"
+   },
+   "midrolls": [
+    {
+     "start": 701.0,
+     "end": 704.4,
+     "source": "auto"
+    }
+   ]
+  }
+ },
+ {
+  "name": "3 серия",
+  "hd": "http://video.animetop.info/720/1977738713.mp4",
+  "std": "http://video.animetop.info/1977738713.mp4",
+  "preview": "http://media.animetop.info/img/1977738713.jpg",
+  "thumbnails": "https://media.animetop.info/thumbs/1977738713.vtt",
+  "markers": {
+   "intro": null,
+   "opening": {
+    "start": 1.4,
+    "end": 151.2,
+    "source": "auto"
+   },
+   "ending": {
+    "start": 1082.2,
+    "end": 1177.0,
+    "source": "auto"
+   },
+   "midrolls": []
+  }
+ }
+]

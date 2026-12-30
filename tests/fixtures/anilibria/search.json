@@ -1,0 +1,174 @@
+[
+ {
+  "id": 10057,
+  "type": {
+   "value": "TV",
+   "description": "ТВ"
+  },
+  "year": 2025,
+  "name": {
+   "main": "Звезда, что ярче солнца",
+   "english": "Taiyou yori mo Mabushii Hoshi",
+   "alternative": null
+  },
+  "alias": "taiyou-yori-mo-mabushii-hoshi",
+  "season": {
+   "value": "autumn",
+   "description": "Осень"
+  },
+  "shikimori": {
+   "id": 60969,
+   "url": "https://shikimori.io/animes/60969",
+   "votes": 1150,
+   "rating": 7.41
+  },
+  "mal": {
+   "id": 60969,
+   "url": "https://myanimelist.net/anime/60969",
+   "votes": 17926,
+   "rating": 7.3
+  },
+  "rating": {
+   "average": 7.93,
+   "votes": 15,
+   "distribution": {
+    "1": 0,
+    "2": 0,
+    "3": 1,
+    "4": 0,
+    "5": 1,
+    "6": 1,
+    "7": 1,
+    "8": 5,
+    "9": 2,
+    "10": 4
+   }
+  },
+  "poster": {
+   "src": "/storage/releases/posters/10057/h3hVTQyirtqY63jYnja2GhsdWkG75FC9.jpg",
+   "preview": "/storage/releases/posters/10057/h3hVTQyirtqY63jYnja2GhsdWkG75FC9.jpg",
+   "thumbnail": "/storage/releases/posters/10057/UDriUAitPAaOEyUyuDexqM9Z8LFKZek3.jpg",
+   "optimized": {
+    "src": "/storage/releases/posters/10057/VWcM1d1feWQxS4oVoVRpElz53rPzRkUJ.webp",
+    "preview": "/storage/releases/posters/10057/VWcM1d1feWQxS4oVoVRpElz53rPzRkUJ.webp",
+    "thumbnail": "/storage/releases/posters/10057/PDtGUA4J1Jss1PxhBWnoD1ZKP1rMpFnn.webp"
+   }
+  },
+  "fresh_at": "2025-12-20T13:08:34+00:00",
+  "created_at": "2025-08-21T13:37:40+00:00",
+  "updated_at": "2026-01-06T12:28:01+00:00",
+  "is_ongoing": false,
+  "age_rating": {
+   "value": "R16_PLUS",
+   "label": "16+",
+   "is_adult": false,
+   "description": "Для людей, достигших возраста шестнадцати лет (16+)"
+  },
+  "publish_day": {
+   "value": 7,
+   "description": "Воскресенье"
+  },
+  "description": "Правду говорят, что счастье может быть намного ближе, чем кажется.\r\nВ детстве Саэ всегда была выше и сильнее своего друга и привыкла думать о нём как о малыше, которому нужна защита. Но с тех пор прошли годы, и внезапно Саэ осознала, что всё переменилось: теперь Коки стал не только уверенным в себе молодым человеком, но и настоящим красавцем, на которого засматриваются в школе. \r\nИ вот их пути, казалось бы, разошлись, но случайная встреча на школьном фестивале вновь перевернула всё с ног на голову. И теперь Саэ, похоже, готова забыть о прошлом, и начать бороться с соперницами за нечто большее, чем просто его дружба.",
+  "notification": null,
+  "episodes_total": 12,
+  "external_player": null,
+  "is_in_production": false,
+  "is_blocked_by_geo": false,
+  "is_blocked_by_copyrights": false,
+  "is_comments_closed": false,
+  "comments_count": 38,
+  "added_in_users_favorites": 2698,
+  "average_duration_of_episode": null,
+  "added_in_planned_collection": 396,
+  "added_in_watched_collection": 528,
+  "added_in_watching_collection": 232,
+  "added_in_postponed_collection": 31,
+  "added_in_abandoned_collection": 81
+ },
+ {
+  "id": 1785,
+  "type": {
+   "value": "TV",
+   "description": "ТВ"
+  },
+  "year": 2016,
+  "name": {
+   "main": "Фантастическая Звезда Online 2",
+   "english": "Phantasy Star Online 2 The Animation",
+   "alternative": null
+  },
+  "alias": "phantasy-star-online-2-the-animation",
+  "season": {
+   "value": "winter",
+   "description": "Зима"
+  },
+  "shikimori": {
+   "id": 31223,
+   "url": "https://shikimori.io/animes/31223",
+   "votes": 2315,
+   "rating": 7.12
+  },
+  "mal": {
+   "id": 31223,
+   "url": "https://myanimelist.net/anime/31223",
+   "votes": 29741,
+   "rating": 6.32
+  },
+  "rating": {
+   "average": 5.33,
+   "votes": 3,
+   "distribution": {
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 1,
+    "5": 1,
+    "6": 0,
+    "7": 1,
+    "8": 0,
+    "9": 0,
+    "10": 0
+   }
+  },
+  "poster": {
+   "src": "/storage/releases/posters/1785/2MAcZzYbsQeTyV6LuVGipnkMYkkjaa5h.jpg",
+   "preview": "/storage/releases/posters/1785/2MAcZzYbsQeTyV6LuVGipnkMYkkjaa5h.jpg",
+   "thumbnail": "/storage/releases/posters/1785/BgEqjDxVwr91heWfECba7pxtTK0xaSTb.jpg",
+   "optimized": {
+    "src": "/storage/releases/posters/1785/IfpNjsCvWNkQPp12cSmOJzXzAhf5lqN0.webp",
+    "preview": "/storage/releases/posters/1785/IfpNjsCvWNkQPp12cSmOJzXzAhf5lqN0.webp",
+    "thumbnail": "/storage/releases/posters/1785/SgofHLqcYhkumxMy4stfFSeZBOdipObQ.webp"
+   }
+  },
+  "fresh_at": "2016-06-17T20:04:15+00:00",
+  "created_at": "2016-06-17T20:04:15+00:00",
+  "updated_at": "2024-08-02T19:51:13+00:00",
+  "is_ongoing": false,
+  "age_rating": {
+   "value": "R16_PLUS",
+   "label": "16+",
+   "is_adult": false,
+   "description": "Для людей, достигших возраста шестнадцати лет (16+)"
+  },
+  "publish_day": {
+   "value": 1,
+   "description": "Понедельник"
+  },
+  "description": "Данное аниме является адаптацией онлайн mmorpg под названием Phantasy Star Online 2. Сюжет представляет из себя происходящее на земле в ближайшем будущем. Толика некой виртуальной реальности и в то же время чёткая грань с реальным миром.",
+  "notification": null,
+  "episodes_total": 12,
+  "external_player": "",
+  "is_in_production": false,
+  "is_blocked_by_geo": false,
+  "is_blocked_by_copyrights": false,
+  "is_comments_closed": false,
+  "comments_count": 31,
+  "added_in_users_favorites": 1862,
+  "average_duration_of_episode": 25,
+  "added_in_planned_collection": 112,
+  "added_in_watched_collection": 82,
+  "added_in_watching_collection": 23,
+  "added_in_postponed_collection": 17,
+  "added_in_abandoned_collection": 25
+ }
+]
