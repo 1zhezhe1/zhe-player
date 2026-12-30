@@ -56,7 +56,9 @@
   // ключ библиотеки остаётся прежним, меняется только описание
   function describe(card, d) {
     card.info = Object.assign({}, card.item, d, {sourceId: card.item.sourceId, id: card.item.id, sources: card.item.sources,
-      title: (ZP.franchiseBase(card.item.title) === card.item.title && d.title) || card.item.title, poster: d.poster || card.item.poster, category: card.item.category});
+      title: (ZP.franchiseBase(card.item.title) === card.item.title && /[а-яё]/i.test(d.title) && d.title) || card.item.title,
+      // чего нет в каталоге, остаётся из источника
+      description: d.description || card.info.description || card.item.description, poster: d.poster || card.item.poster, category: card.item.category});
   }
 
   function select(sourceId) {
@@ -65,8 +67,13 @@
     draw();
     if (!adapter) { t.error = 'Источник не загружен'; return draw(); }
     var current = function () { return t === mine && mine.source === sourceId; };
-    if (!mine.infoRef) adapter.details(ref.id).then(function (info) {
-      if (!current() || mine.infoRef) return;
+    adapter.details(ref.id).then(function (info) {
+      if (!current()) return;
+      // описание уже из каталога: от источника берём только то, чего там нет
+      if (mine.infoRef) {
+        if (!mine.info.description && info.description) { mine.info.description = info.description; draw(); }
+        return;
+      }
       describe(mine, info);
       mine.info.sources = mine.sources;
       ui.store.markSeen(mine.info);
