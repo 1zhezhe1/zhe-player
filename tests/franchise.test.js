@@ -17,7 +17,8 @@ test('search keeps only parts of the franchise, merged across sources', async ()
   const c = {id: 'c', search: async () => { throw new Error('нет сети'); }};
   const parts = await ZP.findFranchise({sourceId: 'a', title: 'Клинок'}, [a, b, c]);
   assert.deepStrictEqual(parts.map(p => [p.id, p.sources.length]), [['1', 2], ['2', 2]]);
-  assert.deepStrictEqual(await ZP.findFranchise({sourceId: 'b', title: 'Клинок'}, [b]), []);
+  const one = {id: 'd', search: async () => [part('z', 'Клинок', 2019)]};
+  assert.deepStrictEqual(await ZP.findFranchise({sourceId: 'd', title: 'Клинок'}, [one]), []);
 });
 test('time until the next episode', () => {
   const now = new Date(2026, 11, 30, 12, 0).getTime();
