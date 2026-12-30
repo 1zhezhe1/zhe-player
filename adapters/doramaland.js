@@ -1,5 +1,6 @@
 // dorama.land: JSON-каталог и страницы сайта. Видео только в плеере сайта (iframe), ссылки на поток не извлекаются.
-// Поиск — быстрый (/search для роботов закрыт), он отдаёт только первые совпадения.
+// Поиск — по своей копии каталога, раз в сутки: /search для роботов закрыт, а быстрый поиск отдаёт только
+// первые совпадения (он нужен, пока копия качается).
 (function () {
   var ZP = typeof module === 'object' ? require('../app/js/core.js') : window.ZP;
 
@@ -243,6 +244,61 @@
     });
   }
 
+  // ---------- поиск ----------
+  var INDEX_KEY = 'zp.doramaland.index', DAY = 24 * 60 * 60 * 1000;
+  var index = null, building = null;
+
+  function storage() { return ZP.storage || (typeof window === 'object' ? window.localStorage : null); }
+
+  function saved() {
+    if (!index && storage()) {
+      try { index = JSON.parse(storage().getItem(INDEX_KEY)); } catch (e) { index = null; }
+    }
+    return index;
+  }
+
+  // только то, что нужно для поиска и карточки в списке: целиком каталог в память телевизора не кладём
+  function compact(r) {
+    return { url: r.url, name: r.name, alternative_names: r.alternative_names, poster: { x2: r.poster && (r.poster.x2 || r.poster.x1) },
+      is_film: r.is_film, start_year: r.start_year, rating: r.rating, countries: r.countries, genres: r.genres };
+  }
+
+  // страницы по одной, чтобы не нагружать сайт
+  function build() {
+    if (building) return building;
+    var items = [];
+    var step = function (offset) {
+      return catalog('', offset).then(function (p) {
+        items = items.concat(p.items.map(compact));
+        if (p.items.length && offset + LIMIT < p.total) return step(offset + LIMIT);
+        index = { at: Date.now(), items: items };
+        // не поместилось в память телевизора: копия живёт до выхода из приложения
+        try { if (storage()) storage().setItem(INDEX_KEY, JSON.stringify(index)); } catch (e) { console.warn('dorama: каталог не сохранён'); }
+      });
+    };
+    building = step(0).then(function () { building = null; }, function (e) {
+      building = null;
+      console.warn('dorama: каталог не скачан: ' + e.message);
+    });
+    return building;
+  }
+
+  function norm(s) {
+    return String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9가-힣぀-ヿ一-鿿]+/g, ' ').trim();
+  }
+
+  function findSaved(items, query) {
+    var words = norm(query).split(' ');
+    var found = [];
+    items.forEach(function (r) {
+      var names = [r.name].concat(r.alternative_names || []).map(norm);
+      var hit = names.filter(function (n) { return words.every(function (w) { return n.indexOf(w) !== -1; }); })[0];
+      if (hit !== undefined) found.push({ r: r, starts: names.some(function (n) { return n.indexOf(words.join(' ')) === 0; }) });
+    });
+    found.sort(function (a, b) { return (b.starts - a.starts) || ((b.r.start_year || 0) - (a.r.start_year || 0)); });
+    return found.slice(0, 40).map(function (f) { return fromApi(f.r); });
+  }
+
   // название -> Item для выходящих и свежих тайтлов (лента не содержит их id)
   var indexPromise = null;
   function nameIndex() {
@@ -348,7 +404,11 @@
 
     search: function (query) {
       var q = String(query || '').trim();
-      if (!q) return Promise.resolve([]);
+      if (!norm(q)) return Promise.resolve([]);
+      var copy = saved();
+      if (!copy || Date.now() - copy.at > DAY) build();
+      // вчерашняя копия годится, пока качается свежая
+      if (copy) return Promise.resolve(findSaved(copy.items, q));
       // быстрый поиск сайта отдаёт только несколько первых совпадений
       return getText(API + 'html/search/short?q=' + encodeURIComponent(q)).then(function (html) {
         return pool(parseSearch(html), function (r) {

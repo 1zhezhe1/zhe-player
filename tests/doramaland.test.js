@@ -87,6 +87,20 @@ test('browser check and bad id', async () => {
   assert.strictEqual(asked.length, 0);
 });
 
+test('search: quick search at first, then the own copy of the catalog, rebuilt once a day', async () => {
+  const data = {};
+  ZP.storage = {getItem: k => data[k] || null, setItem: (k, v) => { data[k] = v; }};
+  const quick = '<div class="search-item"><a href="/chyotki-boga" class="search-item-wrap"><h2 class="search-item__title">Чётки Бога</h2></a></div>';
+  route([['search/short', quick], ['html/serials?', catalog], ['/chyotki-boga', title]]);
+  assert.strictEqual((await A.search('чётки'))[0].id, 'chyotki-boga');
+  await new Promise(r => setTimeout(r, 20));
+  assert.ok(data['zp.doramaland.index']);
+  route([]);
+  for (const q of ['четки бога', 'Marble', 'божественные']) assert.deepStrictEqual((await A.search(q)).map(i => i.id), ['chyotki-boga'], q);
+  assert.deepStrictEqual(await A.search('гоблин'), []);
+  assert.strictEqual(asked.length, 0);
+});
+
 // страницы, сохранённые из браузера
 const dir = path.join(__dirname, 'fixtures', 'doramaland');
 const skip = fs.existsSync(dir) ? false : 'нет сохранённых страниц';
