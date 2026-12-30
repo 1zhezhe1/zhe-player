@@ -26,7 +26,7 @@
     p = {item: item, episodes: episodes, index: index, sourceId: sourceId, episode: episode, voice: voice, saved: 0, skip: null, thumbs: []};
     ['hint', 'skip', 'msg', 'thumb'].forEach(function (id) { var e = el('div'); e.id = id; box.appendChild(e); });
     var bar = el('div', 'btns'); bar.id = 'playerbar'; box.appendChild(bar);
-    hint(item.title + ' — ' + episode.name + (voice.streams ? '  ·  ← → 10 сек  ·  OK пауза  ·  ▲ качество и озвучка' : '  ·  OK — управление плеером  ·  Back — выход'));
+    hint(item.title + ' — ' + episode.name + (voice.streams ? '  ·  ← → 10 сек  ·  OK пауза' : '') + '  ·  ▲▼ меню и серии  ·  Back — выход');
     var resume = ZP.resumeAt(ui.store.progress(item, episode));
     if (!voice.streams) return embed(box, voice, resume);
 
@@ -65,25 +65,53 @@
     });
   }
 
+  // Пульт всегда остаётся у приложения: чужой плеер фокус не получает, иначе не сработают Back и меню
   function embed(box, voice, resume) {
     var frame = el('iframe');
     // чужой плеер: без навигации верхнего окна и без всплывающих окон
     frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
     frame.allow = 'autoplay; fullscreen; encrypted-media';
+    frame.tabIndex = -1;
     var url = new URL(voice.embedUrl);
+    url.searchParams.set('autoplay', '1');
+    if (/youtube/.test(url.hostname)) url.searchParams.set('enablejsapi', '1');
     if (/kodik/.test(url.hostname) && resume) url.searchParams.set('start_from', Math.floor(resume));
     frame.src = url.href;
     box.insertBefore(frame, box.firstChild);
     p.frame = frame;
+    p.playing = true;
+    p.time = resume || 0;
     ui.store.markStarted(p.item, p.episode);
     var episode = p.episode, item = p.item;
     p.onMessage = function (event) {
       var time = ZP.playerTime(event, voice.embedUrl);
-      if (time === null || event.source !== frame.contentWindow) return;
+      if (time === null || !p || event.source !== frame.contentWindow) return;
+      p.time = time;
       // Kodik не сообщает длительность в этом событии: берём типичные 24 минуты для процента
-      if (Math.abs(time - (p ? p.saved : 0)) >= 5) { p.saved = time; ui.store.saveProgress(item, episode, time, Math.max(1440, time / 0.8)); }
+      if (Math.abs(time - p.saved) >= 5) { p.saved = time; ui.store.saveProgress(item, episode, time, Math.max(1440, time / 0.8)); }
     };
     window.addEventListener('message', p.onMessage);
+  }
+  // чужой плеер может сам забрать фокус после загрузки: возвращаем его приложению
+  window.addEventListener('blur', function () {
+    setTimeout(function () { if (p && p.frame && document.activeElement === p.frame) { p.frame.blur(); window.focus(); } }, 0);
+  });
+
+  function send(method, seconds) {
+    var msg = ZP.playerCommand(p.voice.embedUrl, method, seconds);
+    if (!msg) return hint('Этот плеер не принимает команды пульта');
+    p.frame.contentWindow.postMessage(msg, new URL(p.voice.embedUrl).origin);
+  }
+  // пауза и перемотка одинаково для своего и чужого плеера
+  function toggle(play) {
+    if (p.backend) return play === undefined ? p.backend.toggle() : play ? p.backend.play() : p.backend.pause();
+    p.playing = play === undefined ? !p.playing : play;
+    send(p.playing ? 'play' : 'pause');
+  }
+  function jump(delta) {
+    if (p.backend) return seek(delta);
+    p.time = Math.max(0, p.time + delta);
+    send('seek', p.time);
   }
 
   function hint(text) {
@@ -95,25 +123,45 @@
   }
   function save() { if (p && p.backend) ui.store.saveProgress(p.item, p.episode, p.backend.time(), p.backend.duration()); }
 
+  function go(index) { save(); ui.play(p.item, p.episodes, index, p.sourceId); }
+
+  // меню поверх видео: управление, качество и озвучка, ниже лента серий
   function showBar() {
-    var bar = $('#playerbar');
+    var bar = $('#playerbar'), list = p.episodes, at = p.index;
     bar.textContent = '';
-    bar.style.display = 'flex';
-    p.voice.streams.forEach(function (s, n) {
-      button(bar, 'q' + n, s.quality, n === p.stream, function () {
-        var at = p.backend.time();
+    bar.style.display = 'block';
+    var controls = el('div', 'btns'), row = el('div', 'eprow'), current;
+    bar.appendChild(controls);
+    if (at > 0) button(controls, 'prev', '⏮', false, function () { go(at - 1); });
+    button(controls, 'toggle', '⏯', false, function () { toggle(); });
+    if (at + 1 < list.length) button(controls, 'next', '⏭', false, function () { go(at + 1); });
+    (p.voice.streams || []).forEach(function (s, n) {
+      button(controls, 'q' + n, s.quality, n === p.stream, function () {
+        var time = p.backend.time();
         ui.storage.setItem('zp.quality', s.quality);
-        p.stream = n; p.tried = 0; hideBar(); open(at);
+        p.stream = n; p.tried = 0; hideBar(); open(time);
       });
     });
-    if (p.episode.voices.length > 1) p.episode.voices.forEach(function (v, n) {
-      button(bar, 'v' + n, v.name, v === p.voice, function () {
-        ui.store.setVoice(p.item, v.id);
-        save();
-        ui.play(p.item, p.episodes, p.index, p.sourceId);
-      });
+    if (p.episode.voices.length > 1) p.episode.voices.forEach(function (v) {
+      button(controls, 'v:' + v.id, v.name, v === p.voice, function () { ui.store.setVoice(p.item, v.id); go(at); });
     });
-    ui.focusKey(bar, 'q' + p.stream);
+    if (list.length > 1) {
+      bar.appendChild(el('h3', '', 'Серии'));
+      bar.appendChild(row);
+      // с предыдущей: вперёд по списку лежат следующие
+      list.slice(Math.max(0, at - 1), at + 13).forEach(function (e, i) {
+        var n = Math.max(0, at - 1) + i;
+        var card = ui.focusable(el('div', n === at ? 'ep on' : 'ep'), function () { go(n); }), pic = el('div', 'pic');
+        ui.picture(pic, e.preview);
+        card.appendChild(pic);
+        card.appendChild(el('div', '', (n === at + 1 ? 'Далее: ' : '') + e.name));
+        row.appendChild(card);
+        if (n === Math.min(at + 1, list.length - 1)) current = card;
+      });
+    }
+    var focus = current || controls.firstChild;
+    focus.focus();
+    focus.scrollIntoView({block: 'nearest', inline: 'nearest'});
   }
   function hideBar() { var bar = $('#playerbar'); bar.style.display = 'none'; bar.textContent = ''; }
 
@@ -134,24 +182,21 @@
   // true — клавиша обработана
   ui.playerKey = function (name) {
     if (!p) return false;
-    var bar = $('#playerbar');
-    if (name === 'back') { if (bar.style.display === 'flex') hideBar(); else ui.closePlayer(); return true; }
-    // чужой плеер: фокус отдаётся ему только по OK, чтобы Back сначала работал у приложения
-    if (!p.backend) { if (name === 'ok') p.frame.focus(); return true; }
-    if (bar.style.display === 'flex') {
-      if (name === 'ok') document.activeElement.click();
-      else if (name === 'down') hideBar();
-      else if (name === 'left' || name === 'right') ZP.focus.move(bar, name);
-      return true;
-    }
-    if (name === 'ok') { if (p.skip) p.backend.seek(p.skip); else p.backend.toggle(); }
-    else if (name === 'playpause') p.backend.toggle();
-    else if (name === 'play') p.backend.play();
-    else if (name === 'pause') p.backend.pause();
+    var bar = $('#playerbar'), open = bar.style.display === 'block';
+    if (name === 'back') { if (open) hideBar(); else ui.closePlayer(); }
     else if (name === 'stop') ui.closePlayer();
-    else if (name === 'left' || name === 'rw') seek(name === 'rw' ? -30 : -10);
-    else if (name === 'right' || name === 'ff') seek(name === 'ff' ? 30 : 10);
-    else if (name === 'up') showBar();
+    else if (name === 'playpause') toggle();
+    else if (name === 'play') toggle(true);
+    else if (name === 'pause') toggle(false);
+    else if (name === 'rw' || name === 'ff') jump(name === 'ff' ? 30 : -30);
+    else if (open) {
+      if (name === 'ok') document.activeElement.click();
+      // вверх из верхнего ряда и вниз из нижнего закрывают меню
+      else if (!ZP.focus.move(bar, name) && (name === 'up' || name === 'down')) hideBar();
+    }
+    else if (name === 'ok') { if (p.backend && p.skip) p.backend.seek(p.skip); else toggle(); }
+    else if (name === 'left' || name === 'right') jump(name === 'right' ? 10 : -10);
+    else if (name === 'up' || name === 'down') showBar();
     return true;
   };
 

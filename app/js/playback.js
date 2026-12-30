@@ -41,5 +41,20 @@
     return typeof d.value === 'number' ? d.value : null;
   };
 
+  // команда чужому плееру через postMessage; null — плеер команды не принимает
+  ZP.playerCommand = function (embedUrl, method, seconds) {
+    var host = new URL(embedUrl).hostname;
+    if (/kodik/.test(host)) {
+      var value = {method: method};
+      if (method === 'seek') value.seconds = seconds;
+      return {key: 'kodik_player_api', value: value};
+    }
+    if (/youtube/.test(host)) {
+      var func = {play: 'playVideo', pause: 'pauseVideo', seek: 'seekTo'}[method];
+      return JSON.stringify({event: 'command', func: func, args: method === 'seek' ? [seconds, true] : []});
+    }
+    return null;
+  };
+
   if (typeof module === 'object') module.exports = ZP;
 })();

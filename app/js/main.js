@@ -36,7 +36,8 @@
 
   document.addEventListener('keydown', function (ev) {
     var typing = ev.target.tagName === 'INPUT';
-    if ($('#pin').style.display === 'grid' && /^\d$/.test(ev.key)) return ui.pressPin(ev.key);
+    var digit = ZP.digit(ev.keyCode);
+    if ($('#pin').style.display === 'grid' && digit) { ev.preventDefault(); return ui.pressPin(digit); }
     var name = ZP.keyName(ev.keyCode);
     if (!name) return;
     // в поле ввода стрелки и Backspace принадлежат тексту

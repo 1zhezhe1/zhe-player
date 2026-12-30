@@ -5,9 +5,11 @@
     10252: 'playpause', 415: 'play', 19: 'pause', 413: 'stop', 417: 'ff', 412: 'rw'};
 
   ZP.keyName = function (code) { return KEYS[code] || null; };
+  ZP.digit = function (code) { return code >= 48 && code <= 57 ? String(code - 48) : null; };
   ZP.registerKeys = function () {
     if (typeof tizen === 'undefined') return;
-    ['MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop', 'MediaFastForward', 'MediaRewind'].forEach(function (k) {
+    ['MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop', 'MediaFastForward', 'MediaRewind',
+      '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'].forEach(function (k) {
       try { tizen.tvinputdevice.registerKey(k); } catch (e) { /* клавиши нет на этом пульте */ }
     });
   };

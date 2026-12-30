@@ -68,6 +68,12 @@ test('adult: pin both ways, hidden everywhere, returns after enabling', () => {
   s.toggleAdult('8613');
   assert.deepStrictEqual([s.list('fav').length, s.continueList().length, s.history().length], [1, 1, 1]);
 });
+test('adult is off after restart', () => {
+  const m = mem(), s = ZP.createStore(m);
+  s.toggleAdult('8613');
+  assert.strictEqual(s.settings().adult, true);
+  assert.strictEqual(ZP.createStore(m).settings().adult, false);
+});
 test('adult tags', () => {
   const s = ZP.createStore(mem()), hidden = g => s.visible([item({genres: g})]).length === 0;
   assert.ok(hidden(['этти']) && hidden(['Этти']) && hidden(['сенэн-ай']) && hidden(['комедия. этти']));

@@ -30,6 +30,7 @@
     } catch (e) {
       try { storage.setItem('zp.backup', raw); } catch (ignored) { /* память переполнена */ }
     }
+    data.adult = false; // при каждом запуске Adult выключен
     function save() { try { storage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* работаем из памяти */ } }
 
     function key(item) { return item.sourceId + ':' + item.id; }
