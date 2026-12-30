@@ -27,3 +27,8 @@ test('time until the next episode', () => {
   assert.strictEqual(ZP.countdown({nextAt: now - 1}, now), '');
   assert.strictEqual(ZP.countdown({}, now), '');
 });
+test('season caption and episode page labels', () => {
+  assert.deepStrictEqual([ZP.seasonOf('Клинок (второй сезон)'), ZP.seasonOf('Клинок'), ZP.seasonOf('Клинок', 3)], ['2 сезон', '', '3 сезон']);
+  const eps = Array.from({length: 56}, (_, i) => ({number: i + 1, season: null}));
+  assert.deepStrictEqual([ZP.pageLabel(eps, 0, 50), ZP.pageLabel(eps, 1, 50)], ['1–50', '51–56']);
+});

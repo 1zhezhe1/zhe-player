@@ -44,6 +44,18 @@
     return out;
   }
 
+  // «2 сезон» для подписей: из серии или из названия; если сезон нигде не назван — пусто
+  ZP.seasonOf = function (title, season) {
+    if (season) return season + ' сезон';
+    return /сезон/i.test(plain(title)) ? ZP.partLabel({title: title, category: 'anime'}) : '';
+  };
+
+  // подпись страницы серий: номера серий, а где их нет или сезоны смешаны — порядковые места
+  ZP.pageLabel = function (eps, n, size) {
+    var first = n * size, last = Math.min(first + size, eps.length) - 1, a = eps[first], b = eps[last];
+    return a.number != null && b.number != null && a.season === b.season ? a.number + '–' + b.number : (first + 1) + '–' + (last + 1);
+  };
+
   // ищет остальные части в тех же источниках; меньше двух — переключать нечего
   ZP.findFranchise = function (item, adapters) {
     var base = ZP.franchiseBase(item.title), wanted = base.toLowerCase();

@@ -149,9 +149,7 @@
     if (eps.length > size) {
       var pages = el('div', 'btns');
       var addPage = function (n) {
-        var from = eps[n * size], to = eps[Math.min((n + 1) * size, eps.length) - 1];
-        var label = from.number != null && to.number != null && from.season === to.season ? from.number + '–' + to.number : (n * size + 1) + '–' + Math.min((n + 1) * size, eps.length);
-        button(pages, 'page' + n, (n === page ? '✓ ' : '') + label, n === page, function () { t.page = n; draw(); });
+        button(pages, 'page' + n, (n === page ? '✓ ' : '') + ZP.pageLabel(eps, n, size), n === page, function () { t.page = n; draw(); });
       };
       for (var k = 0; k * size < eps.length; k++) addPage(k);
       d.appendChild(pages);

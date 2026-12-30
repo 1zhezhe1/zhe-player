@@ -146,18 +146,36 @@
       button(controls, 'v:' + v.id, v.name, v === p.voice, function () { ui.store.setVoice(p.item, v.id); go(at); });
     });
     if (list.length > 1) {
-      bar.appendChild(el('h3', '', 'Серии'));
+      var season = ZP.seasonOf(p.item.title, p.episode.season);
+      bar.appendChild(el('h3', '', 'Серии' + (season ? ' · ' + season : '')));
+      var fill = function (from, to) {
+        row.textContent = '';
+        list.slice(from, to).forEach(function (e, i) {
+          var n = from + i;
+          var card = ui.focusable(el('div', n === at ? 'ep on' : 'ep'), function () { go(n); }), pic = el('div', 'pic');
+          ui.picture(pic, e.preview);
+          card.appendChild(pic);
+          card.appendChild(el('div', '', (n === at + 1 ? 'Далее: ' : '') + e.name));
+          row.appendChild(card);
+          if (n === Math.min(at + 1, list.length - 1)) current = card;
+        });
+      };
+      // переход по 50 серий в длинных сериалах
+      if (list.length > 50) {
+        var pages = el('div', 'btns');
+        var addPage = function (k) {
+          button(pages, 'page' + k, ZP.pageLabel(list, k, 50), false, function () {
+            fill(k * 50, (k + 1) * 50);
+            row.firstChild.focus();
+            row.firstChild.scrollIntoView({block: 'nearest', inline: 'start'});
+          });
+        };
+        for (var k = 0; k * 50 < list.length; k++) addPage(k);
+        bar.appendChild(pages);
+      }
       bar.appendChild(row);
       // с предыдущей: вперёд по списку лежат следующие
-      list.slice(Math.max(0, at - 1), at + 13).forEach(function (e, i) {
-        var n = Math.max(0, at - 1) + i;
-        var card = ui.focusable(el('div', n === at ? 'ep on' : 'ep'), function () { go(n); }), pic = el('div', 'pic');
-        ui.picture(pic, e.preview);
-        card.appendChild(pic);
-        card.appendChild(el('div', '', (n === at + 1 ? 'Далее: ' : '') + e.name));
-        row.appendChild(card);
-        if (n === Math.min(at + 1, list.length - 1)) current = card;
-      });
+      fill(Math.max(0, at - 1), at + 13);
     }
     var focus = current || controls.firstChild;
     focus.focus();

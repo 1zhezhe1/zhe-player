@@ -87,7 +87,7 @@
         var r = record(item), k = epKey(episode), pct = Math.round(t / duration * 100);
         r.item = item;
         r.progress[k] = {t: t, pct: pct};
-        r.last = {episodeId: episode.id, name: episode.name, t: t, pct: pct, at: now()};
+        r.last = {episodeId: episode.id, name: episode.name, season: episode.season || null, t: t, pct: pct, at: now()};
         data.history[r.uid + '|' + k] = Object.assign({uid: r.uid}, r.last);
         save();
       },
@@ -95,7 +95,7 @@
       markStarted: function (item, episode) {
         var r = record(item), k = r.uid + '|' + epKey(episode);
         r.item = item;
-        r.last = {episodeId: episode.id, name: episode.name, t: 0, pct: 0, at: now()};
+        r.last = {episodeId: episode.id, name: episode.name, season: episode.season || null, t: 0, pct: 0, at: now()};
         data.history[k] = Object.assign({uid: r.uid}, r.last);
         save();
       },

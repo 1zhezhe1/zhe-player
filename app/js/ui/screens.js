@@ -139,7 +139,7 @@
     });
     list.slice(0, 140).forEach(function (h) {
       var c = ui.card(h.item), d = new Date(h.at), two = function (n) { return (n < 10 ? '0' : '') + n; };
-      c.querySelector('.year').textContent = h.name + ' · ' + (h.pct > 90 ? 'досмотрено' : h.t ? 'с ' + ui.time(h.t) : 'запускали')
+      c.querySelector('.year').textContent = [ZP.seasonOf(h.item.title, h.season), h.name].filter(Boolean).join(' · ') + ' · ' + (h.pct > 90 ? 'досмотрено' : h.t ? 'с ' + ui.time(h.t) : 'запускали')
         + ' · ' + two(d.getDate()) + '.' + two(d.getMonth() + 1) + ' ' + two(d.getHours()) + ':' + two(d.getMinutes());
       grid.appendChild(c);
     });
