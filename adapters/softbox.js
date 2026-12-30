@@ -1,5 +1,4 @@
 // softboxdorama.com: списки и карточки из страниц сайта, серии из его плейлиста (VK, OK, Mail.ru) или плеера Kodik.
-// Поиска нет: robots.txt его закрывает. Плеер vibix привязан к самому сайту, из приложения не открывается.
 (function () {
   var ZP = typeof module === 'object' ? require('../app/js/core.js') : window.ZP;
   var SITE = 'https://softboxdorama.com';
