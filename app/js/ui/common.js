@@ -4,7 +4,7 @@
 
   ui.LISTS = {fav: ['★', 'Избранное'], watching: ['▶', 'Смотрю'], planned: ['＋', 'Буду смотреть'], done: ['✓', 'Посмотрел'], dropped: ['✕', 'Брошено'], ignored: ['⊘', 'Игнорировать']};
   ui.HIDDEN = ['done', 'dropped', 'ignored'];
-  ui.CATS = {anime: ['АН', 'Аниме'], doramy: ['ДР', 'Дорамы'], serial: ['СР', 'Сериалы'], film: ['ФМ', 'Фильмы'], adult: ['18+', 'Adult']};
+  ui.CATS = {anime: ['АН', 'Аниме'], doramy: ['ДР', 'Дорамы'], serial: ['СР', 'Сериалы'], film: ['ФМ', 'Фильмы'], cartoon: ['МФ', 'Мультфильмы'], adult: ['18+', 'Adult']};
 
   // хранилище может быть запрещено: тогда работаем из памяти
   try { ui.storage = window.localStorage; } catch (e) { ui.storage = {getItem: function () { return null; }, setItem: function () {}}; }

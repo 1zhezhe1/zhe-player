@@ -28,10 +28,15 @@
     var keys = ZP.matchKeys(item);
     var others = adapters.filter(function (a) { return a.id !== item.sourceId; });
     return Promise.all(others.map(function (a) {
-      return a.search(item.title).then(function (found) {
-        var hit = found.filter(function (f) { return ZP.matchKeys(f).some(function (k) { return keys.indexOf(k) !== -1; }); })[0];
-        return hit ? {sourceId: a.id, id: hit.id} : null;
-      }).catch(function () { return null; });
+      var look = function (query) {
+        return a.search(query).then(function (found) {
+          var hit = found.filter(function (f) { return ZP.matchKeys(f).some(function (k) { return keys.indexOf(k) !== -1; }); })[0];
+          return hit ? {sourceId: a.id, id: hit.id} : null;
+        });
+      };
+      var original = item.originalTitle && item.originalTitle !== item.title ? item.originalTitle : '';
+      return look(item.title).then(function (hit) { return hit || (original ? look(original) : null); })
+        .catch(function () { return null; });
     })).then(function (list) { return list.filter(Boolean); });
   };
   // позиция из сообщения чужого плеера (Kodik); чужой origin игнорируется

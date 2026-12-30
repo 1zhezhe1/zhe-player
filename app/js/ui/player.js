@@ -81,7 +81,7 @@
     p.frame = frame;
     p.playing = true;
     p.time = resume || 0;
-    ui.store.markStarted(p.item, p.episode);
+    if (p.episode.id !== 'trailer') ui.store.markStarted(p.item, p.episode);
     var episode = p.episode, item = p.item;
     p.onMessage = function (event) {
       var time = ZP.playerTime(event, voice.embedUrl);

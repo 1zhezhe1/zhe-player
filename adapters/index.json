@@ -1,5 +1,10 @@
 [
  {
+  "id": "tmdb",
+  "file": "tmdb.js",
+  "version": 1
+ },
+ {
   "id": "animevost",
   "file": "animevost.js",
   "version": 1

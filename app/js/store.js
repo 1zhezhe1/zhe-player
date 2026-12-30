@@ -9,7 +9,7 @@
   // без года тайтлы разных источников не объединяем: это может быть ремейк
   ZP.matchKeys = function (item) {
     if (!item.year) return [];
-    return [item.title, item.originalTitle].map(norm).filter(Boolean).map(function (n) { return n + '|' + item.year; });
+    return [item.title, item.originalTitle].concat(item.altTitles || []).map(norm).filter(Boolean).map(function (n) { return n + '|' + item.year; });
   };
   ZP.matchKey = function (item) { return ZP.matchKeys(item)[0] || item.sourceId + ':' + item.id; };
   ZP.resumeAt = function (p) { return p && p.pct < 95 ? p.t : 0; };

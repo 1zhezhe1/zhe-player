@@ -2,21 +2,49 @@
   var ZP = window.ZP, ui = ZP.ui, $ = ui.$, el = ui.el, button = ui.button;
   var t = null; // открытая карточка
 
+  // источник-описание (TMDB) даёт карточку, но не видео
+  function isInfo(sourceId) { var a = ui.adapter(sourceId); return !!(a && a.info); }
+  // где искать видео: для карточки из TMDB — во всех источниках, кроме взрослых
+  function videoSources(item, hasInfo) {
+    var list = hasInfo ? ui.store.activeSources(ZP.sources()).filter(function (a) { return a.categories.some(function (c) { return c !== 'adult'; }); }) : ui.sourcesFor(item.category);
+    return list.filter(function (a) { return !a.info; });
+  }
+
   ui.openTitle = function (item) {
-    t = {item: item, back: document.activeElement, sources: item.sources ? item.sources.slice() : [{sourceId: item.sourceId, id: item.id}], source: null, info: item, episodes: null, error: ''};
+    var refs = item.sources ? item.sources.slice() : [{sourceId: item.sourceId, id: item.id}];
+    var info = refs.filter(function (s) { return isInfo(s.sourceId); })[0] || null;
+    // из «Похожего» возвращаемся туда же, откуда открыли первую карточку
+    t = {item: item, back: t ? t.back : document.activeElement, infoRef: info, sources: refs.filter(function (s) { return !isInfo(s.sourceId); }),
+      source: null, info: item, episodes: null, error: '', searching: true};
     ui.title = t;
     var preferred = ui.defaultSource(item.category);
     t.sources.sort(function (a, b) { return (b.sourceId === preferred) - (a.sourceId === preferred); });
     $('#detail').style.display = 'block';
-    select(t.sources[0].sourceId);
+    $('#detail').textContent = '';
+    if (t.sources.length) select(t.sources[0].sourceId); else draw();
+    $('#detail').scrollTop = 0;
     var mine = t;
-    ZP.findSources(item, ui.sourcesFor(item.category)).then(function (found) {
-      var added = found.filter(function (f) { return !mine.sources.some(function (s) { return s.sourceId === f.sourceId; }); });
-      if (t !== mine || !added.length) return;
-      mine.sources = mine.sources.concat(added);
+    var described = !info ? Promise.resolve() : ui.adapter(info.sourceId).details(info.id).then(function (d) {
+      if (t !== mine) return;
+      describe(mine, d);
+      ui.store.markSeen(mine.info);
       draw();
+    }, function () { /* описание из списка остаётся */ });
+    described.then(function () {
+      return ZP.findSources(Object.assign({}, mine.info, {sourceId: mine.item.sourceId}), videoSources(item, !!info));
+    }).then(function (found) {
+      if (t !== mine) return;
+      mine.searching = false;
+      mine.sources = mine.sources.concat(found.filter(function (f) { return !mine.sources.some(function (s) { return s.sourceId === f.sourceId; }); }));
+      if (!mine.source && mine.sources.length) select(mine.sources[0].sourceId); else draw();
     });
   };
+
+  // ключ библиотеки остаётся прежним, меняется только описание
+  function describe(card, d) {
+    card.info = Object.assign({}, card.item, d, {sourceId: card.item.sourceId, id: card.item.id, sources: card.item.sources,
+      title: d.title || card.item.title, poster: d.poster || card.item.poster, category: card.item.category});
+  }
 
   function select(sourceId) {
     var mine = t, ref = t.sources.filter(function (s) { return s.sourceId === sourceId; })[0], adapter = ui.adapter(sourceId);
@@ -24,11 +52,10 @@
     draw();
     if (!adapter) { t.error = 'Источник не загружен'; return draw(); }
     var current = function () { return t === mine && mine.source === sourceId; };
-    adapter.details(ref.id).then(function (info) {
+    if (!mine.infoRef) adapter.details(ref.id).then(function (info) {
       if (!current()) return;
-      // ключ библиотеки остаётся прежним, меняется только описание
-      mine.info = Object.assign({}, mine.item, info, {sourceId: mine.item.sourceId, id: mine.item.id, sources: mine.sources,
-        title: info.title || mine.item.title, poster: info.poster || mine.item.poster, category: mine.item.category});
+      describe(mine, info);
+      mine.info.sources = mine.sources;
       ui.store.markSeen(mine.info);
       draw();
     }, function () { /* описание из списка остаётся */ });
@@ -59,15 +86,20 @@
     ui.picture(pic, info.poster);
     var last = ui.store.last(info), index = lastIndex();
     var progress = eps.length ? ui.store.progress(info, eps[index]) : null, resume = ZP.resumeAt(progress);
-    button(buttons, 'play', !t.episodes ? 'Загрузка серий…' : !eps.length ? 'Нет серий' : last && resume ? '▶ ' + eps[index].name + ' с ' + ui.time(resume) : '▶ Смотреть', false, function () {
+    var none = !t.source;
+    button(buttons, 'play', none ? (t.searching ? 'Ищу видео в источниках…' : 'Видео в источниках не найдено') : !t.episodes ? 'Загрузка серий…' : !eps.length ? 'Нет серий' : last && resume ? '▶ ' + eps[index].name + ' с ' + ui.time(resume) : '▶ Смотреть', false, function () {
       if (eps.length) ui.play(info, eps, index, t.source);
+    });
+    if (info.trailer) button(buttons, 'trailer', '▷ Трейлер', false, function () {
+      ui.play(info, [{id: 'trailer', name: 'Трейлер', voices: [{id: 'yt', name: 'YouTube', streams: null, embedUrl: info.trailer}]}], 0, t.source);
     });
     Object.keys(ui.LISTS).forEach(function (k) {
       button(buttons, k, ui.LISTS[k][0] + ' ' + ui.LISTS[k][1], ui.store.has(info, k), function () { ui.store.toggle(info, k); draw(); });
     });
     text.appendChild(el('h1', '', info.title));
     text.appendChild(el('div', 'year', info.originalTitle));
-    text.appendChild(el('div', '', [info.year, (info.genres || []).join(', '), info.seriesLabel, info.rating && '★ ' + info.rating + ' / 5'].filter(Boolean).join('  •  ')));
+    text.appendChild(el('div', '', [info.year, (info.genres || []).join(', '), info.seriesLabel, info.rating && '★ ' + info.rating + ' / 5', info.age].filter(Boolean).join('  •  ')));
+    if (info.nextEpisode) text.appendChild(el('div', '', 'Следующая: ' + info.nextEpisode));
     text.appendChild(el('div', 'desc', info.description));
     text.appendChild(buttons);
     top.appendChild(pic); top.appendChild(text); d.appendChild(top);
@@ -77,7 +109,7 @@
       var on = s.sourceId === t.source;
       button(sources, 'src' + s.sourceId, (on ? '✓ ' : '') + ui.sourceName(s.sourceId), on, function () { select(s.sourceId); });
     });
-    d.appendChild(el('h2', '', 'Источник')); d.appendChild(sources);
+    if (t.sources.length) { d.appendChild(el('h2', '', 'Источник')); d.appendChild(sources); }
 
     var current = eps[index];
     if (current && current.voices.length) {
@@ -92,7 +124,7 @@
       button(err, 'retry', t.error + ' — Повторить', false, function () { select(t.source); });
       d.appendChild(err);
     }
-    d.appendChild(el('h2', '', 'Серии'));
+    if (eps.length) d.appendChild(el('h2', '', 'Серии'));
     var box = el('div', 'eps'), season = null;
     eps.forEach(function (e, n) {
       var x = ui.focusable(el('div', 'ep'), function () { ui.play(info, eps, n, t.source); }), p = el('div', 'pic'), pos = ui.store.progress(info, e);
@@ -109,8 +141,27 @@
       box.appendChild(x);
     });
     d.appendChild(box);
+    if (t.infoRef) extras(d, info);
     d.scrollTop = scroll;
     ui.focusKey(d, focus);
+  }
+  // то, что есть только у TMDB
+  function extras(d, info) {
+    var id = t.infoRef.sourceId;
+    if (info.cast && info.cast.length) {
+      var people = el('div', 'btns');
+      info.cast.forEach(function (c) {
+        button(people, 'cast' + c.id, c.name + (c.role ? ' · ' + c.role : ''), false, function () { ui.showPerson(id, c); });
+      });
+      d.appendChild(el('h2', '', 'В ролях')); d.appendChild(people);
+    }
+    [['Франшиза', info.franchise], ['Похожее', info.similar]].forEach(function (group) {
+      if (!group[1] || !group[1].length) return;
+      var row = el('div', 'row');
+      ui.tag(id, group[1]).forEach(function (i) { row.appendChild(ui.card(i)); });
+      d.appendChild(el('h2', '', group[0])); d.appendChild(row);
+    });
+    d.appendChild(el('div', 'year', 'Данные: TMDB. Приложение не одобрено и не сертифицировано TMDB.'));
   }
   ui.drawTitle = function () { if (t) draw(); };
   ui.closeTitle = function () {

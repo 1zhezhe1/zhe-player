@@ -51,7 +51,7 @@
       return Promise.all(ui.sourcesFor(category).map(function (a) {
         var local = function (items) { return {sourceId: a.id, items: ZP.applyFilters(items, filters, none)}; };
         if (a.fullCatalog) return Promise.resolve(local(catalogOf(a).items()));
-        if (a.browse) return a.browse(filters, 1).then(function (r) { return {sourceId: a.id, items: ui.tag(a.id, r.items)}; }, function () { return local(f.items[a.id] || []); });
+        if (a.browse) return a.browse(filters, 1, category).then(function (r) { return {sourceId: a.id, items: ui.tag(a.id, r.items)}; }, function () { return local(f.items[a.id] || []); });
         return Promise.resolve(local(f.items[a.id] || []));
       })).then(function (lists) { f.filtered = lists; if (ui.view === category) ui.redraw(); });
     };
@@ -81,10 +81,36 @@
     button(bar, 'filters', n ? '☰ Фильтры (' + n + '): ' + filters.genres.concat(filters.year, filters.type, filters.sort ? 'по рейтингу' : '').filter(Boolean).join(', ') : '☰ Фильтры', n > 0, openFilters);
     if (f.errors.length) button(bar, 'retry', 'Не загрузилось: ' + f.errors.join(', ') + ' — Повторить', false, function () { f.errors = []; if (n) applyFilters(category); else loadMore(category); });
     main.appendChild(bar);
+    if (!n) collections(main, category);
     var list = merged(category);
     section(main, 'Все релизы', list.slice(0, shown), 'grid');
     if (!list.length) main.appendChild(el('h2', '', f.loading ? 'Загружаю…' : 'Ничего не найдено'));
   }
+  // подборки есть у источника-описания (TMDB); загружаются один раз на раздел
+  function collections(main, category) {
+    var f = feed(category), source = ui.sourcesFor(category).filter(function (a) { return a.collections; })[0];
+    if (!source) return;
+    if (!f.rows) {
+      f.rows = [];
+      source.collections(category).then(function (rows) {
+        f.rows = rows.map(function (r) { return {title: r.title, items: ui.tag(source.id, r.items)}; });
+        if (ui.view === category) ui.redraw();
+      }, function () {});
+    }
+    f.rows.forEach(function (r) { section(main, r.title, ui.store.visible(r.items), 'row'); });
+  }
+  // все работы актёра показываются на экране поиска
+  ui.showPerson = function (sourceId, person) {
+    ui.adapter(sourceId).person(person.id).then(function (items) {
+      ui.closeTitle();
+      ui.go('search');
+      ui.query = person.name;
+      ui.found = ZP.mergeSources([{sourceId: sourceId, items: ui.tag(sourceId, items)}], sourceId);
+      ui.redraw();
+      var card = $('#main .card');
+      if (card) card.focus();
+    }, function () {});
+  };
   ui.more = function () {
     if (!ui.CATS[ui.view]) return;
     var f = feed(ui.view);
@@ -211,7 +237,10 @@
     add('settings', '⚙', 'Настройки');
     add('search', '⌕', 'Поиск');
     sep();
-    ['anime', 'doramy', 'serial', 'film'].forEach(function (k) { add(k, ui.CATS[k][0], ui.CATS[k][1]); });
+    ['anime', 'doramy', 'serial', 'film', 'cartoon'].forEach(function (k) {
+      // мультфильмы даёт только TMDB: без ключа пункта нет
+      if (k !== 'cartoon' || ui.sourcesFor(k).length) add(k, ui.CATS[k][0], ui.CATS[k][1]);
+    });
     add('tv', 'ТВ', 'ТВ-каналы');
     if (ui.store.settings().adult) add('adult', ui.CATS.adult[0], ui.CATS.adult[1]);
     sep();
