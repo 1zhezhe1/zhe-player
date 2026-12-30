@@ -48,6 +48,28 @@
     return result;
   };
 
+  // та же дорама в каталоге описаний: по названию и году (год может расходиться на один),
+  // а «Название 2 сезон» — по названию без номера сезона: там это один сериал
+  ZP.findInfo = function (item, adapter) {
+    var names = [item.title, item.originalTitle].concat(item.altTitles || []).filter(Boolean);
+    var near = function (f) {
+      return [-1, 0, 1].some(function (d) {
+        return ZP.matchKeys(Object.assign({}, f, {year: f.year + d})).some(function (k) { return ZP.matchKeys(item).indexOf(k) !== -1; });
+      });
+    };
+    var base = ZP.franchiseBase(item.title);
+    var sameName = function (f) { return ZP.matchKeys({title: base, year: 1}).some(function (k) { return ZP.matchKeys(Object.assign({}, f, {year: 1})).indexOf(k) !== -1; }); };
+    var queries = [item.title].concat(base !== item.title ? [base] : [], names.slice(1));
+    var next = function (n) {
+      if (n >= queries.length) return Promise.resolve(null);
+      return adapter.search(queries[n]).then(function (found) {
+        var hit = found.filter(near)[0] || (base !== item.title ? found.filter(sameName)[0] : null);
+        return hit || next(n + 1);
+      });
+    };
+    return next(0);
+  };
+
   ZP.createCatalog = function (adapter, storage, clock) {
     var now = clock || Date.now, key = 'zp.catalog.' + adapter.id;
     var state = {items: [], next: 1, done: false, at: 0}, loading = null;

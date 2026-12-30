@@ -49,3 +49,10 @@ test('merge: default first, one card, missing in default, other year separate', 
 test('merge tolerates a failed (empty) source', () => {
   assert.strictEqual(ZP.mergeSources([{sourceId: 'a', items: []}, {sourceId: 'b', items: [it()]}], 'a').length, 1);
 });
+test('a dorama is found in the description catalog by name and year', async () => {
+  require('../app/js/franchise.js');
+  const db = {search: async q => q === 'Сигнал' || q === 'Два ума' ? [{id: 'tv-1', title: q, year: q === 'Сигнал' ? 2016 : 2023}] : []};
+  assert.strictEqual((await ZP.findInfo({title: 'Два ума', year: 2022}, db)).id, 'tv-1');
+  assert.strictEqual((await ZP.findInfo({title: 'Сигнал 2', year: 2026}, db)).id, 'tv-1');
+  assert.strictEqual(await ZP.findInfo({title: 'Сигнал', year: 2026}, db), null);
+});

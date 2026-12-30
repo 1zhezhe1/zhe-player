@@ -55,6 +55,33 @@
     return items.filter(function (i) { return !i.blocked; }).map(function (i) { return Object.assign({}, i, {sourceId: sourceId}); });
   };
 
+  // дорамы показываются с постером, названием и описанием из каталога описаний
+  var infoCache = null, infoWaiting = {}, queue = [], busy = 0;
+  function pump() {
+    while (busy < 4 && queue.length) {
+      busy++;
+      queue.shift()(function () { busy--; pump(); });
+    }
+  }
+  ui.lookupInfo = function (item) {
+    var source = ZP.sources().filter(function (a) { return a.info; })[0];
+    if (!source || item.category !== 'doramy' || item.sourceId === source.id) return Promise.resolve(null);
+    var key = item.sourceId + ':' + item.id;
+    if (!infoCache) { try { infoCache = JSON.parse(ui.storage.getItem('zp.info')) || {}; } catch (e) { infoCache = {}; } }
+    if (key in infoCache) return Promise.resolve(infoCache[key] || null);
+    if (infoWaiting[key]) return infoWaiting[key];
+    return (infoWaiting[key] = new Promise(function (done) {
+      queue.push(function (free) {
+        ZP.findInfo(item, source).then(function (hit) {
+          infoCache[key] = hit ? {sourceId: source.id, id: hit.id, title: hit.title, poster: hit.poster, rating: hit.rating} : 0;
+          try { ui.storage.setItem('zp.info', JSON.stringify(infoCache)); } catch (e) { /* только в памяти */ }
+          return infoCache[key] || null;
+        }).catch(function () { return null; }).then(function (result) { delete infoWaiting[key]; free(); done(result); });
+      });
+      pump();
+    }));
+  };
+
   ui.card = function (item) {
     var c = ui.focusable(ui.el('div', 'card'), function () { ui.openTitle(item); });
     var pic = ui.el('div', 'pic');
@@ -70,6 +97,13 @@
     c.appendChild(ui.el('div', 'year', [item.year, sources.join(' + ')].filter(Boolean).join(' · ')));
     c.dataset.key = item.sourceId + ':' + item.id;
     c.onfocus = function () { ui.$('#bg').style.backgroundImage = pic.style.backgroundImage; };
+    ui.lookupInfo(item).then(function (hit) {
+      if (!hit) return;
+      if (hit.poster) { item.poster = hit.poster; ui.picture(pic, hit.poster); }
+      if (/[а-яё]/i.test(hit.title) && ZP.franchiseBase(item.title) === item.title) c.querySelector('.name').textContent = hit.title;
+      var refs = item.sources || [{sourceId: item.sourceId, id: item.id}];
+      if (!refs.some(function (s) { return s.sourceId === hit.sourceId; })) item.sources = refs.concat({sourceId: hit.sourceId, id: hit.id});
+    });
     return c;
   };
 })();

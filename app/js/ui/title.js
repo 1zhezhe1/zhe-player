@@ -24,12 +24,18 @@
     if (t.sources.length) select(t.sources[0].sourceId); else draw();
     $('#detail').scrollTop = 0;
     var mine = t;
-    var described = !info ? Promise.resolve() : ui.adapter(info.sourceId).details(info.id).then(function (d) {
-      if (t !== mine) return;
-      describe(mine, d);
-      ui.store.markSeen(mine.info);
-      draw();
-    }, function () { /* описание из списка остаётся */ });
+    // у дорамы описание берётся из каталога, даже если карточка пришла из другого источника
+    var described = (info ? Promise.resolve(info) : ui.lookupInfo(item)).then(function (ref) {
+      if (!ref || t !== mine) return;
+      mine.infoRef = ref;
+      return ui.adapter(ref.sourceId).details(ref.id).then(function (d) {
+        if (t !== mine) return;
+        describe(mine, d);
+        mine.info.sources = mine.sources;
+        ui.store.markSeen(mine.info);
+        draw();
+      });
+    }).catch(function () { /* описание из списка остаётся */ });
     described.then(function () {
       return ZP.findSources(Object.assign({}, mine.info, {sourceId: mine.item.sourceId}), videoSources(item, !!info));
     }).then(function (found) {
@@ -50,7 +56,7 @@
   // ключ библиотеки остаётся прежним, меняется только описание
   function describe(card, d) {
     card.info = Object.assign({}, card.item, d, {sourceId: card.item.sourceId, id: card.item.id, sources: card.item.sources,
-      title: d.title || card.item.title, poster: d.poster || card.item.poster, category: card.item.category});
+      title: (ZP.franchiseBase(card.item.title) === card.item.title && d.title) || card.item.title, poster: d.poster || card.item.poster, category: card.item.category});
   }
 
   function select(sourceId) {
@@ -60,7 +66,7 @@
     if (!adapter) { t.error = 'Источник не загружен'; return draw(); }
     var current = function () { return t === mine && mine.source === sourceId; };
     if (!mine.infoRef) adapter.details(ref.id).then(function (info) {
-      if (!current()) return;
+      if (!current() || mine.infoRef) return;
       describe(mine, info);
       mine.info.sources = mine.sources;
       ui.store.markSeen(mine.info);

@@ -5,7 +5,7 @@
   var EXCLUSIVE = ['watching', 'planned', 'done', 'dropped', 'ignored'];
   var TAGS = ['этти', 'этии', 'сёнэн-ай', 'сёнен-ай', 'сёдзё-ай', 'хентай', 'эротика', 'яой', 'юри', 'порно'];
 
-  function norm(s) { return String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]/g, ''); }
+  function norm(s) { return String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9가-힣぀-ヿ一-鿿]/g, ''); }
   // без года тайтлы разных источников не объединяем: это может быть ремейк
   ZP.matchKeys = function (item) {
     if (!item.year) return [];
