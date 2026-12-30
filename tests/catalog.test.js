@@ -55,4 +55,6 @@ test('a dorama is found in the description catalog by name and year', async () =
   assert.strictEqual((await ZP.findInfo({title: 'Два ума', year: 2022}, db)).id, 'tv-1');
   assert.strictEqual((await ZP.findInfo({title: 'Сигнал 2', year: 2026}, db)).id, 'tv-1');
   assert.strictEqual(await ZP.findInfo({title: 'Сигнал', year: 2026}, db), null);
+  const western = {search: async () => [{id: 'movie-1', title: 'Сделка', year: 2022, category: 'film'}]};
+  assert.strictEqual(await ZP.findInfo({title: 'Сделка', year: 2022}, western), null);
 });

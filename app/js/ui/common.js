@@ -67,14 +67,14 @@
     var source = ZP.sources().filter(function (a) { return a.info; })[0];
     if (!source || item.category !== 'doramy' || item.sourceId === source.id) return Promise.resolve(null);
     var key = item.sourceId + ':' + item.id;
-    if (!infoCache) { try { infoCache = JSON.parse(ui.storage.getItem('zp.info')) || {}; } catch (e) { infoCache = {}; } }
+    if (!infoCache) { try { infoCache = JSON.parse(ui.storage.getItem('zp.info2')) || {}; } catch (e) { infoCache = {}; } }
     if (key in infoCache) return Promise.resolve(infoCache[key] || null);
     if (infoWaiting[key]) return infoWaiting[key];
     return (infoWaiting[key] = new Promise(function (done) {
       queue.push(function (free) {
         ZP.findInfo(item, source).then(function (hit) {
           infoCache[key] = hit ? {sourceId: source.id, id: hit.id, title: hit.title, poster: hit.poster, rating: hit.rating} : 0;
-          try { ui.storage.setItem('zp.info', JSON.stringify(infoCache)); } catch (e) { /* только в памяти */ }
+          try { ui.storage.setItem('zp.info2', JSON.stringify(infoCache)); } catch (e) { /* только в памяти */ }
           return infoCache[key] || null;
         }).catch(function () { return null; }).then(function (result) { delete infoWaiting[key]; free(); done(result); });
       });

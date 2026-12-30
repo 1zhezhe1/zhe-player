@@ -63,7 +63,9 @@
     var queries = [item.title].concat(base !== item.title ? [base] : [], names.slice(1));
     var next = function (n) {
       if (n >= queries.length) return Promise.resolve(null);
-      return adapter.search(queries[n]).then(function (found) {
+      return adapter.search(queries[n]).then(function (results) {
+        // дорама — это азиатский сериал: одноимённые западные фильмы не подходят
+        var found = results.filter(function (f) { return !f.category || f.category === 'doramy'; });
         var hit = found.filter(near)[0] || (base !== item.title ? found.filter(sameName)[0] : null);
         return hit || next(n + 1);
       });
