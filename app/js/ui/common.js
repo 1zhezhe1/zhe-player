@@ -38,6 +38,8 @@
 
   ui.adapter = function (id) { return ZP.sources().filter(function (a) { return a.id === id; })[0]; };
   ui.sourceName = function (id) { var a = ui.adapter(id); return a ? a.name : id; };
+  // каталог описаний (info) нигде не называется: в подписях только источники с видео
+  ui.named = function (a) { return a && !a.info; };
   ui.sourcesFor = function (category) {
     return ui.store.activeSources(ZP.sources()).filter(function (a) { return a.categories.indexOf(category) !== -1; });
   };
@@ -62,10 +64,10 @@
     else if (item.seriesLabel) pic.appendChild(ui.el('div', 'tag', item.seriesLabel));
     var last = ui.store.last(item);
     if (last) { var bar = ui.el('div', 'bar'), fill = ui.el('i'); fill.style.width = last.pct + '%'; bar.appendChild(fill); pic.appendChild(bar); }
-    var sources = (item.sources || [{sourceId: item.sourceId}]).map(function (s) { return ui.sourceName(s.sourceId); });
+    var sources = (item.sources || [{sourceId: item.sourceId}]).filter(function (s) { return ui.named(ui.adapter(s.sourceId)); }).map(function (s) { return ui.sourceName(s.sourceId); });
     c.appendChild(pic);
     c.appendChild(ui.el('div', 'name', item.title));
-    c.appendChild(ui.el('div', 'year', (item.year ? item.year + ' · ' : '') + sources.join(' + ')));
+    c.appendChild(ui.el('div', 'year', [item.year, sources.join(' + ')].filter(Boolean).join(' · ')));
     c.dataset.key = item.sourceId + ':' + item.id;
     c.onfocus = function () { ui.$('#bg').style.backgroundImage = pic.style.backgroundImage; };
     return c;

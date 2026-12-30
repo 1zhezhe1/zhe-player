@@ -161,7 +161,6 @@
       ui.tag(id, group[1]).forEach(function (i) { row.appendChild(ui.card(i)); });
       d.appendChild(el('h2', '', group[0])); d.appendChild(row);
     });
-    d.appendChild(el('div', 'year', 'Данные: TMDB. Приложение не одобрено и не сертифицировано TMDB.'));
   }
   ui.drawTitle = function () { if (t) draw(); };
   ui.closeTitle = function () {

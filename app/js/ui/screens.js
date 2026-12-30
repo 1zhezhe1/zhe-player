@@ -25,7 +25,7 @@
         f.items[a.id] = (f.items[a.id] || []).concat(ui.tag(a.id, r.items).filter(function (i) { return i.category === category; }));
         f.next[a.id] = page + 1;
         f.more[a.id] = r.hasMore;
-      }, function () { f.errors.push(a.name); });
+      }, function () { f.errors.push(ui.named(a) ? a.name : 'каталог'); });
     })).then(function () {
       f.loading = null;
       // раздел собирается из смешанных страниц (дорамы и фильмы): дочитываем, пока не наберётся ряд
@@ -178,7 +178,7 @@
     var lists = group('Мои списки');
     ui.HIDDEN.forEach(function (k) { button(lists, k, ui.LISTS[k][0] + ' ' + ui.LISTS[k][1] + '  ›', false, function () { ui.go(k, true); }); });
     Object.keys(ui.CATS).forEach(function (cat) {
-      var list = ui.sourcesFor(cat);
+      var list = ui.sourcesFor(cat).filter(ui.named);
       if (!list.length) return;
       var box = group('Источник по умолчанию: ' + ui.CATS[cat][1]), current = ui.defaultSource(cat);
       list.forEach(function (a) {
@@ -197,8 +197,8 @@
     var head = el('header'), title;
     if (ui.CATS[view]) {
       // «Аниме · основной источник (дополнительные)»
-      var first = ui.defaultSource(view), extra = ui.sourcesFor(view).filter(function (a) { return a.id !== first; }).map(function (a) { return a.name; });
-      title = ui.CATS[view][1] + (first ? ' · ' + ui.sourceName(first) : '') + (extra.length ? ' (' + extra.join(', ') + ')' : '');
+      var first = ui.defaultSource(view), extra = ui.sourcesFor(view).filter(function (a) { return ui.named(a) && a.id !== first; }).map(function (a) { return a.name; });
+      title = ui.CATS[view][1] + (ui.named(ui.adapter(first)) ? ' · ' + ui.sourceName(first) : '') + (extra.length ? ' (' + extra.join(', ') + ')' : '');
     }
     else title = {settings: '⚙ Настройки', search: '⌕ Поиск', history: '◷ История', tv: 'ТВ-каналы'}[view] || ui.LISTS[view][1];
     head.appendChild(el('span', '', title));
