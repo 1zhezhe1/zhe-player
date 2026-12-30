@@ -2,10 +2,11 @@
   var ZP = window.ZP, ui = ZP.ui, $ = ui.$, el = ui.el, button = ui.button;
   var feeds = {}, catalogs = {};
   var filters = {genres: [], year: '', type: '', sort: '', country: ''};
-  var shown = 28, filterCategory = '';
+  var shown = 28, page = 0, filterCategory = '';
+  var PER_PAGE = 28;
   function clearFilters() { filters = {genres: [], year: '', type: '', sort: '', country: ''}; }
 
-  ui.resetFeeds = function () { feeds = {}; shown = 28; clearFilters(); };
+  ui.resetFeeds = function () { feeds = {}; shown = 28; page = 0; clearFilters(); };
   function activeFilters() { return filters.genres.length + [filters.year, filters.type, filters.sort, filters.country].filter(Boolean).length; }
 
   // ---------- загрузка раздела ----------
@@ -72,6 +73,40 @@
     main.appendChild(el('h2', '', title));
     main.appendChild(box);
   }
+  // релизы аниме листаются страницами
+  function releases(main, category, list) {
+    var f = feed(category), items = list.slice(page * PER_PAGE, (page + 1) * PER_PAGE);
+    var more = list.length > (page + 1) * PER_PAGE || (!f.filtered && ui.sourcesFor(category).some(function (a) { return f.more[a.id]; }));
+    var pager = function (key) {
+      var bar = el('div', 'btns');
+      if (page > 0) {
+        button(bar, key + 'first', '« В начало', false, function () { turn(category, 0); });
+        button(bar, key + 'prev', '‹ Назад', false, function () { turn(category, page - 1); });
+      }
+      if (more) button(bar, key + 'next', 'Дальше ›', false, function () { turn(category, page + 1); });
+      if (bar.firstChild) main.appendChild(bar);
+    };
+    section(main, 'Все релизы' + (page || more ? ' · страница ' + (page + 1) : ''), items, 'grid');
+    if (!items.length && f.loading) main.appendChild(el('h2', '', 'Загружаю…'));
+    pager('pager');
+  }
+  // дочитываем основной источник: остальные встают в список после него
+  function turn(category, to) {
+    var f = feed(category), main = ui.defaultSource(category), need = (to + 1) * PER_PAGE;
+    var load = function () {
+      if (f.filtered || f.errors.length || f.more[main] === false || (f.items[main] || []).length >= need) return Promise.resolve();
+      var had = (f.items[main] || []).length;
+      return loadMore(category).then(function () { if ((f.items[main] || []).length > had) return load(); });
+    };
+    page = to;
+    load().then(function () {
+      if (ui.view !== category || page !== to) return;
+      ui.redraw();
+      var card = $('#main .grid .card');
+      if (card) { card.focus(); card.scrollIntoView({block: 'center'}); }
+    });
+  }
+
   function drawCategory(main, category) {
     var f = feed(category), inCategory = function (i) { return i.category === category; };
     if (!ui.sourcesFor(category).length) return main.appendChild(el('h2', '', 'Пока нет источников'));
@@ -84,7 +119,8 @@
     main.appendChild(bar);
     if (!n) collections(main, category);
     var list = merged(category);
-    section(main, 'Все релизы', list.slice(0, shown), 'grid');
+    if (category !== 'anime') section(main, 'Все релизы', list.slice(0, shown), 'grid');
+    else releases(main, category, list);
     if (!list.length) main.appendChild(el('h2', '', f.loading ? 'Загружаю…' : 'Ничего не найдено'));
   }
   // подборки источников (популярное за неделю, скоро); загружаются один раз на раздел
@@ -116,7 +152,7 @@
     }, function () {});
   };
   ui.more = function () {
-    if (!ui.CATS[ui.view]) return;
+    if (!ui.CATS[ui.view] || ui.view === 'anime') return;
     var f = feed(ui.view);
     if (!f.filtered && merged(ui.view).length < shown + 28) loadMore(ui.view);
     shown += 28;
@@ -268,6 +304,7 @@
     ui.view = view;
     ui.clearAsked = false;
     shown = 28;
+    page = 0;
     if (!keepMenu) { ui.menu(); ui.closeMenu(); }
     $('#main').scrollTop = 0;
     ui.render();
@@ -292,7 +329,7 @@
     });
     all = ui.store.visible(all);
     var group = function (title) { var g = el('div', 'btns'); win.appendChild(el('h2', '', title)); win.appendChild(g); return g; };
-    var change = function (key, fn) { return function () { fn(); shown = 28; applyFilters(category); drawFilters(key); }; };
+    var change = function (key, fn) { return function () { fn(); shown = 28; page = 0; applyFilters(category); drawFilters(key); }; };
     var option = function (parent, key, text, on, fn) { button(parent, key, (on ? '✓ ' : '') + text, on, change(key, fn)); };
 
     var actions = group('Фильтры');
