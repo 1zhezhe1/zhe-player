@@ -108,6 +108,8 @@
         similar: items((d.recommendations || {}).results, r.kind).slice(0, 14),
         trailer: trailer ? 'https://www.youtube.com/embed/' + trailer.key : '',
         age: certification(d, r.kind),
+        nextAt: next && next.air_date ? new Date(next.air_date + 'T00:00:00').getTime() : 0,
+        nextNumber: next ? next.episode_number : 0, nextDateOnly: true,
         nextEpisode: next && next.air_date ? next.season_number + ' сезон ' + next.episode_number + ' серия — ' + next.air_date.split('-').reverse().join('.') : '',
         seriesLabel: last ? last.season_number + ' сезон ' + last.episode_number + ' серия' : ''
       });

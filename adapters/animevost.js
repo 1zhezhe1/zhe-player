@@ -6,13 +6,32 @@
   function item(d) {
     var m = String(d.title || '').match(/^(.*?)(?:\s\/\s(.*?))?\s*(?:\[([^\]]*)\])?(?:\s*\[.*\])?$/) || [];
     var votes = +d.votes || 0;
-    return {
+    return Object.assign(next(d), {
       id: String(d.id), title: (m[1] || d.title || '').trim(), originalTitle: (m[2] || '').trim(), seriesLabel: m[3] || '',
       poster: d.urlImagePreview || '', year: parseInt(d.year, 10) || null, type: d.type || '',
       description: String(d.description || '').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, ''),
       genres: String(d.genre || '').toLowerCase().split(',').map(function (g) { return g.trim(); }).filter(Boolean),
       rating: votes ? Math.round(d.rating / votes * 10) / 10 : null, votes: votes, ratingSum: +d.rating || 0, category: 'anime'
-    };
+    });
+  }
+  // следующая серия: поле timer (unix-время) или дата в названии «[7 серия - 8 ноября]»
+  function next(d) {
+    var title = String(d.title || ''), out = {}, timer = +d.timer * 1000 || 0;
+    var dated = title.match(/\[(\d+)\s+серия\s*-\s*(\d{1,2})\s+([а-я]+)/i), range = title.match(/\[(?:\d+-)?(\d+)\s+из\s+(\d+)(\+?)/);
+    var month = dated ? ['янв', 'фев', 'мар', 'апр', 'ма', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'].findIndex(function (m) { return dated[3].toLowerCase().indexOf(m) === 0; }) : -1;
+    if (timer) {
+      out.nextAt = timer;
+      if (dated) out.nextNumber = +dated[1];
+      else if (range && (+range[1] < +range[2] || range[3])) out.nextNumber = +range[1] + 1;
+    } else if (month !== -1) {
+      // год — тот, при котором дата ближе всего к сегодняшней
+      var now = Date.now(), year = new Date().getFullYear();
+      out.nextAt = [year - 1, year, year + 1].map(function (y) { return new Date(y, month, +dated[2]).getTime(); })
+        .sort(function (a, b) { return Math.abs(a - now) - Math.abs(b - now); })[0];
+      out.nextNumber = +dated[1];
+      out.nextDateOnly = true;
+    }
+    return out;
   }
   function episodes(list) {
     var result = list.map(function (e, index) {

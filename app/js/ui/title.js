@@ -15,7 +15,7 @@
     var info = refs.filter(function (s) { return isInfo(s.sourceId); })[0] || null;
     // из «Похожего» возвращаемся туда же, откуда открыли первую карточку
     t = {item: item, back: t ? t.back : document.activeElement, infoRef: info, sources: refs.filter(function (s) { return !isInfo(s.sourceId); }),
-      source: null, info: item, episodes: null, error: '', searching: true};
+      source: null, info: item, episodes: null, error: '', searching: true, parts: [], page: null};
     ui.title = t;
     var preferred = ui.defaultSource(item.category);
     t.sources.sort(function (a, b) { return (b.sourceId === preferred) - (a.sourceId === preferred); });
@@ -37,6 +37,13 @@
       mine.searching = false;
       mine.sources = mine.sources.concat(found.filter(function (f) { return !mine.sources.some(function (s) { return s.sourceId === f.sourceId; }); }));
       if (!mine.source && mine.sources.length) select(mine.sources[0].sourceId); else draw();
+      // части франшизы во всех разделах, кроме взрослого; у фильмов из каталога описаний франшиза уже есть
+      if (item.category === 'adult' || (mine.info.franchise && mine.info.franchise.length)) return;
+      return ZP.findFranchise(Object.assign({}, mine.info, {sourceId: mine.item.sourceId}), videoSources(item, !!info)).then(function (parts) {
+        if (t !== mine) return;
+        mine.parts = ui.store.visible(parts);
+        if (mine.parts.length > 1) draw();
+      });
     });
   };
 
@@ -48,7 +55,7 @@
 
   function select(sourceId) {
     var mine = t, ref = t.sources.filter(function (s) { return s.sourceId === sourceId; })[0], adapter = ui.adapter(sourceId);
-    t.source = sourceId; t.episodes = null; t.error = '';
+    t.source = sourceId; t.episodes = null; t.error = ''; t.page = null;
     draw();
     if (!adapter) { t.error = 'Источник не загружен'; return draw(); }
     var current = function () { return t === mine && mine.source === sourceId; };
@@ -99,7 +106,8 @@
     text.appendChild(el('h1', '', info.title));
     text.appendChild(el('div', 'year', info.originalTitle));
     text.appendChild(el('div', '', [info.year, (info.genres || []).join(', '), info.seriesLabel, info.rating && '★ ' + info.rating + ' / 5', info.age].filter(Boolean).join('  •  ')));
-    if (info.nextEpisode) text.appendChild(el('div', '', 'Следующая: ' + info.nextEpisode));
+    var soon = ZP.countdown(info);
+    if (soon || info.nextEpisode) text.appendChild(el('div', '', soon || 'Следующая: ' + info.nextEpisode));
     text.appendChild(el('div', 'desc', info.description));
     text.appendChild(buttons);
     top.appendChild(pic); top.appendChild(text); d.appendChild(top);
@@ -110,6 +118,17 @@
       button(sources, 'src' + s.sourceId, (on ? '✓ ' : '') + ui.sourceName(s.sourceId), on, function () { select(s.sourceId); });
     });
     if (t.sources.length) { d.appendChild(el('h2', '', 'Источник')); d.appendChild(sources); }
+
+    if (t.parts.length > 1) {
+      var parts = el('div', 'btns');
+      t.parts.forEach(function (part) {
+        var on = part.sources.some(function (s) { return t.sources.some(function (o) { return o.sourceId === s.sourceId && String(o.id) === String(s.id); }); });
+        button(parts, 'part' + part.sourceId + part.id, (on ? '✓ ' : '') + ZP.partLabel(part) + (part.year ? ' · ' + part.year : ''), on, function () {
+          if (!on) ui.openTitle(part);
+        });
+      });
+      d.appendChild(el('h2', '', 'Части')); d.appendChild(parts);
+    }
 
     var current = eps[index];
     if (current && current.voices.length) {
@@ -125,8 +144,21 @@
       d.appendChild(err);
     }
     if (eps.length) d.appendChild(el('h2', '', 'Серии'));
+    // длинные сериалы — по 50 серий; открывается та часть, где остановились
+    var size = 50, page = t.page === null ? Math.floor(index / size) : t.page;
+    if (eps.length > size) {
+      var pages = el('div', 'btns');
+      var addPage = function (n) {
+        var from = eps[n * size], to = eps[Math.min((n + 1) * size, eps.length) - 1];
+        var label = from.number != null && to.number != null && from.season === to.season ? from.number + '–' + to.number : (n * size + 1) + '–' + Math.min((n + 1) * size, eps.length);
+        button(pages, 'page' + n, (n === page ? '✓ ' : '') + label, n === page, function () { t.page = n; draw(); });
+      };
+      for (var k = 0; k * size < eps.length; k++) addPage(k);
+      d.appendChild(pages);
+    }
     var box = el('div', 'eps'), season = null;
-    eps.forEach(function (e, n) {
+    eps.slice(page * size, (page + 1) * size).forEach(function (e, i) {
+      var n = page * size + i;
       var x = ui.focusable(el('div', 'ep'), function () { ui.play(info, eps, n, t.source); }), p = el('div', 'pic'), pos = ui.store.progress(info, e);
       ui.picture(p, e.preview);
       if (pos) {
