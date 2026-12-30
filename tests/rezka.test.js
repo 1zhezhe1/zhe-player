@@ -44,3 +44,15 @@ test('missing player gives no episodes', async () => {
   ZP.http.getText = async () => '<h1>x</h1>';
   assert.deepStrictEqual(await A.episodes('films/1-x.html'), []);
 });
+test('live site writes its domain as Rezka.fm', async () => {
+  ZP.http.getText = async () => '<div class="short-item w"><a class="short-img img-fit" href="https://Rezka.fm/films/5315-chudo-judo-2026.html"><img src="/a.jpg" /></a><div class="th-title">Чудо-Юдо</div></div>';
+  const r = await A.latest(1, 'serial');
+  assert.strictEqual(r.items[0].id, 'films/5315-chudo-judo-2026.html');
+  assert.strictEqual(r.items[0].poster, 'https://rezka.fm/a.jpg');
+});
+test('only the first player: the second one carries tokens', async () => {
+  const tab = src => '<div class="tabs-b video-box">\n<iframe src="' + src + '"></iframe></div>';
+  ZP.http.getText = async () => tab('https://a.example/embed/kp/1') + tab('https://b.example/?token=x');
+  const e = await A.episodes('films/1-x.html');
+  assert.deepStrictEqual(e[0].voices.map(v => v.embedUrl), ['https://a.example/embed/kp/1']);
+});

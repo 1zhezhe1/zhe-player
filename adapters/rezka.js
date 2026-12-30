@@ -10,7 +10,7 @@
       .replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
   }
   function first(html, re) { var m = re.exec(html); return m ? m[1] : ''; }
-  function idOf(href) { return first(href, /rezka\.fm\/((?:films|series|cartoons)\/[^"?#]+\.html)/); }
+  function idOf(href) { return first(href, /rezka\.fm\/((?:films|series|cartoons)\/[^"?#]+\.html)/i); }
   function category(id) { return id.indexOf('series/') === 0 ? 'serial' : 'film'; }
   function absolute(src) { return src ? (src.indexOf('//') === 0 ? 'https:' + src : src.charAt(0) === '/' ? BASE + src : src) : ''; }
   function year(s) { var n = parseInt(first(s, /(?:^|\D)((?:19|20)\d\d)(?:\D|$)/), 10); return isNaN(n) ? null : n; }
@@ -44,10 +44,10 @@
   }
   // Один плеер открывает весь сериал целиком (переключение серий — внутри него); у фильма серия ровно одна.
   function parseEpisodes(html, id) {
-    var tabs = all(html, /<span[^>]*>([^<]*)<\/span>/g).filter(function (t, n) { return n < 2; });
+    // только первый плеер: у второго в адресе токены, его не берём
     var frames = all(html, /class="tabs-b video-box[^"]*">\s*<iframe[^>]*\ssrc="([^"]+)"/g);
     if (!frames.length) return [];
-    var voices = frames.map(function (src, n) { return {id: 'p' + n, name: 'Плеер ' + (n + 1), streams: null, embedUrl: absolute(src)}; });
+    var voices = frames.slice(0, 1).map(function (src, n) { return {id: 'p' + n, name: 'Плеер ' + (n + 1), streams: null, embedUrl: absolute(src)}; });
     var whole = category(id) === 'serial';
     return [{id: '1', season: null, number: whole ? null : 1, name: whole ? 'Выбор серий в плеере' : 'Фильм',
       preview: '', thumbnails: '', skip: {opening: null, ending: null}, voices: voices}];
