@@ -102,7 +102,8 @@
     var loaded = function () { return Object.keys(f.items).reduce(function (n, id) { return n + f.items[id].length; }, 0); };
     var enough = function () { return f.more[main] ? (f.items[main] || []).length >= need : merged(category).length >= need; };
     var load = function (tries) {
-      if (f.filtered || f.errors.length || !tries || enough()) return Promise.resolve();
+      // не загрузившийся источник не мешает листать остальные
+      if (f.filtered || !tries || enough()) return Promise.resolve();
       var had = loaded(), pages = JSON.stringify(f.next);
       return loadMore(category).then(function () { if (loaded() > had || JSON.stringify(f.next) !== pages) return load(tries - 1); });
     };
