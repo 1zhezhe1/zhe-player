@@ -18,11 +18,11 @@
     return list.sort(function (a, b) { return score(b) - score(a); });
   };
 
-  // общий список раздела: источники с видео по очереди, начиная с источника по умолчанию;
-  // источник-описание (info) идёт после них, если его самого не выбрали по умолчанию
+  // общий список раздела: сначала весь список источника по умолчанию в его порядке,
+  // затем то, чего в нём нет, из остальных; каталог описаний (info) — последним
   ZP.mergeSources = function (lists, defaultId) {
     var ordered = lists.slice().sort(function (a, b) { return (b.sourceId === defaultId) - (a.sourceId === defaultId); });
-    var result = [], byKey = new Map(), length = Math.max.apply(null, [0].concat(ordered.map(function (l) { return l.items.length; })));
+    var result = [], byKey = new Map();
     var add = function (sourceId, raw) {
       var item = Object.assign({}, raw, {sourceId: sourceId}), keys = ZP.matchKeys(item);
       var same = keys.map(function (k) { return byKey.get(k); }).filter(Boolean)[0];
@@ -42,10 +42,9 @@
       }
       keys.forEach(function (k) { byKey.set(k, same); });
     };
-    var later = function (l) { return l.info && l.sourceId !== defaultId; };
-    [ordered.filter(function (l) { return !later(l); }), ordered.filter(later)].forEach(function (group) {
-      for (var n = 0; n < length; n++) group.forEach(function (l) { if (l.items[n]) add(l.sourceId, l.items[n]); });
-    });
+    var later = function (l) { return !!l.info && l.sourceId !== defaultId; };
+    ordered.filter(function (l) { return !later(l); }).concat(ordered.filter(later))
+      .forEach(function (l) { l.items.forEach(function (i) { add(l.sourceId, i); }); });
     return result;
   };
 

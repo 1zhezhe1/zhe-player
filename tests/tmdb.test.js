@@ -55,3 +55,9 @@ test('a title is found in video sources by another name', async () => {
   const found = await ZP.findSources({sourceId: 'tmdb', title: 'Сериал', originalTitle: 'Show', year: 2024, altTitles: ['Other name']}, [source]);
   assert.deepStrictEqual(found, [{sourceId: 's', id: '7'}]);
 });
+test('the default source keeps its own order, others follow', () => {
+  require('../app/js/store.js'); require('../app/js/catalog.js');
+  const it = id => ({id, title: id, year: 2026, genres: []});
+  const out = ZP.mergeSources([{sourceId: 'b', items: [it('b1')]}, {sourceId: 'a', items: [it('a1'), it('a2')]}], 'a');
+  assert.deepStrictEqual(out.map(i => i.id), ['a1', 'a2', 'b1']);
+});
