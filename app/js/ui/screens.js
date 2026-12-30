@@ -2,11 +2,11 @@
   var ZP = window.ZP, ui = ZP.ui, $ = ui.$, el = ui.el, button = ui.button;
   var feeds = {}, catalogs = {};
   var filters = {genres: [], year: '', type: '', sort: '', country: ''};
-  var shown = 28, page = 0, filterCategory = '';
+  var page = 0, filterCategory = '';
   var PER_PAGE = 28;
   function clearFilters() { filters = {genres: [], year: '', type: '', sort: '', country: ''}; }
 
-  ui.resetFeeds = function () { feeds = {}; shown = 28; page = 0; clearFilters(); };
+  ui.resetFeeds = function () { feeds = {}; page = 0; clearFilters(); };
   function activeFilters() { return filters.genres.length + [filters.year, filters.type, filters.sort, filters.country].filter(Boolean).length; }
 
   // ---------- загрузка раздела ----------
@@ -73,7 +73,7 @@
     main.appendChild(el('h2', '', title));
     main.appendChild(box);
   }
-  // релизы аниме листаются страницами
+  // релизы раздела листаются страницами
   function releases(main, category, list) {
     var f = feed(category), items = list.slice(page * PER_PAGE, (page + 1) * PER_PAGE);
     var more = list.length > (page + 1) * PER_PAGE || (!f.filtered && ui.sourcesFor(category).some(function (a) { return f.more[a.id]; }));
@@ -119,8 +119,7 @@
     main.appendChild(bar);
     if (!n) collections(main, category);
     var list = merged(category);
-    if (category !== 'anime') section(main, 'Все релизы', list.slice(0, shown), 'grid');
-    else releases(main, category, list);
+    releases(main, category, list);
     if (!list.length) main.appendChild(el('h2', '', f.loading ? 'Загружаю…' : 'Ничего не найдено'));
   }
   // подборки источников (популярное за неделю, скоро); загружаются один раз на раздел
@@ -151,14 +150,6 @@
       if (card) card.focus();
     }, function () {});
   };
-  ui.more = function () {
-    if (!ui.CATS[ui.view] || ui.view === 'anime') return;
-    var f = feed(ui.view);
-    if (!f.filtered && merged(ui.view).length < shown + 28) loadMore(ui.view);
-    shown += 28;
-    ui.redraw();
-  };
-
   function drawList(main, name) {
     var list = ui.store.list(name);
     section(main, ui.LISTS[name][1], list, 'grid');
@@ -303,7 +294,6 @@
     if (ui.CATS[view] && view !== filterCategory) { clearFilters(); filterCategory = view; if (feeds[view]) feeds[view].filtered = null; }
     ui.view = view;
     ui.clearAsked = false;
-    shown = 28;
     page = 0;
     if (!keepMenu) { ui.menu(); ui.closeMenu(); }
     $('#main').scrollTop = 0;
@@ -329,7 +319,7 @@
     });
     all = ui.store.visible(all);
     var group = function (title) { var g = el('div', 'btns'); win.appendChild(el('h2', '', title)); win.appendChild(g); return g; };
-    var change = function (key, fn) { return function () { fn(); shown = 28; page = 0; applyFilters(category); drawFilters(key); }; };
+    var change = function (key, fn) { return function () { fn(); page = 0; applyFilters(category); drawFilters(key); }; };
     var option = function (parent, key, text, on, fn) { button(parent, key, (on ? '✓ ' : '') + text, on, change(key, fn)); };
 
     var actions = group('Фильтры');

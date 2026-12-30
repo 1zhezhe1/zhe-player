@@ -14,9 +14,7 @@
     }
     var moved = ZP.focus.move(scope, name);
     if (scope === $('#main')) {
-      var grid = $('#main .grid');
-      if (moved && grid && Array.prototype.slice.call(grid.children, -14).indexOf(document.activeElement) !== -1) ui.more();
-      else if (!moved && name === 'left') ui.openMenu();
+      if (!moved && name === 'left') ui.openMenu();
       else if (!moved && name === 'up') scope.scrollTop = 0;
     } else if (!moved && scope === rail && name === 'right') {
       ui.closeMenu();
