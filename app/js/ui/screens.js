@@ -89,17 +89,28 @@
     section(main, 'Все релизы' + (page || more ? ' · страница ' + (page + 1) : ''), items, 'grid');
     if (!items.length && f.loading) main.appendChild(el('h2', '', 'Загружаю…'));
     pager('pager');
+    // неполная страница при открытии раздела дочитывается сама, один раз
+    if (items.length < PER_PAGE && more && !f.loading && !f.filtered && f.filled !== page) {
+      f.filled = page;
+      fill(category, (page + 1) * PER_PAGE);
+    }
   }
-  // дочитываем основной источник: остальные встают в список после него
-  function turn(category, to) {
-    var f = feed(category), main = ui.defaultSource(category), need = (to + 1) * PER_PAGE;
-    var load = function () {
-      if (f.filtered || f.errors.length || f.more[main] === false || (f.items[main] || []).length >= need) return Promise.resolve();
-      var had = (f.items[main] || []).length;
-      return loadMore(category).then(function () { if ((f.items[main] || []).length > had) return load(); });
+  // дочитываем, пока не наберётся страница: сначала основной источник (остальные встают после него),
+  // а когда у него всё — остальные
+  function fill(category, need) {
+    var f = feed(category), main = ui.defaultSource(category);
+    var loaded = function () { return Object.keys(f.items).reduce(function (n, id) { return n + f.items[id].length; }, 0); };
+    var enough = function () { return f.more[main] ? (f.items[main] || []).length >= need : merged(category).length >= need; };
+    var load = function (tries) {
+      if (f.filtered || f.errors.length || !tries || enough()) return Promise.resolve();
+      var had = loaded(), pages = JSON.stringify(f.next);
+      return loadMore(category).then(function () { if (loaded() > had || JSON.stringify(f.next) !== pages) return load(tries - 1); });
     };
+    return load(8);
+  }
+  function turn(category, to) {
     page = to;
-    load().then(function () {
+    fill(category, (to + 1) * PER_PAGE).then(function () {
       if (ui.view !== category || page !== to) return;
       ui.redraw();
       var card = $('#main .grid .card');
