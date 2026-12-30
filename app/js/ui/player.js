@@ -1,11 +1,24 @@
 (function () {
   var ZP = window.ZP, ui = ZP.ui, $ = ui.$, el = ui.el, button = ui.button;
   var p = null; // открытый плеер
+  var asked = 0;
 
   ui.play = function (item, episodes, index, sourceId) {
     if (p) ui.closePlayer(true);
     var episode = episodes[index];
     if (!episode || !episode.voices.length) return;
+    // некоторые источники отдают адрес плеера только со страницы самой серии
+    var mine = ++asked, title = ui.title;
+    if (episode.resolve) {
+      var current = function () { return mine === asked && ui.title === title; };
+      var fail = function () { if (current()) { title.error = 'Не удалось открыть серию'; ui.drawTitle(); } };
+      return episode.resolve().then(function (voices) {
+        if (!voices.length) return fail();
+        episode.voices = voices;
+        delete episode.resolve;
+        if (current()) ui.play(item, episodes, index, sourceId);
+      }, fail);
+    }
     var voice = episode.voices[ZP.pickVoice(episode.voices, ui.store.voice(item)).index];
     var box = $('#player');
     box.textContent = '';

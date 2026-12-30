@@ -10,6 +10,11 @@
   "version": 1
  },
  {
+  "id": "doramaland",
+  "file": "doramaland.js",
+  "version": 1
+ },
+ {
   "id": "doramy",
   "file": "doramy.js",
   "version": 1
