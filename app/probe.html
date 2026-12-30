@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>zhe-player — проверка телевизора</title>
+<style>body{background:#0e1014;color:#eee;font:22px sans-serif;margin:20px}#frame{position:fixed;right:20px;top:20px;width:800px;height:450px}object,iframe,video{width:100%;height:100%;border:0}</style>
+</head>
+<body>
+<div id="frame"></div>
+<div id="log"></div>
+<script src="$WEBAPIS/webapis/webapis.js"></script>
+<script src="js/core.js"></script>
+<script src="js/config.js"></script>
+<script src="js/player-backend.js"></script>
+<script>
+// 1 — поиск плеера lostfilms, 2 — плеер doramy, 3 — mp4 AnimeVost; Back — выход
+(function () {
+  var ZP = window.ZP, embeds = {}, mp4 = '', player = null;
+  function log(name, value) { var d = document.createElement('div'); d.textContent = name + ': ' + value; document.getElementById('log').appendChild(d); }
+  function fail(name) { return function (e) { log(name, 'НЕТ — ' + (e && (e.code || e.message))); }; }
+  function firstEpisode(id) {
+    var a = ZP.sources().filter(function (s) { return s.id === id; })[0];
+    return a.latest(1).then(function (r) {
+      log(id + ' каталог', 'да, ' + r.items.length);
+      return a.episodes(r.items[0].id);
+    }).then(function (e) { log(id + ' серии', e.length ? 'да, ' + e.length : 'НЕТ'); return e[0] && e[0].voices[0]; });
+  }
+  log('движок', navigator.userAgent);
+  log('AVPlay', window.webapis && window.webapis.avplay ? 'да' : 'НЕТ (браузер)');
+  var script = document.createElement('script');
+  script.src = ZP.ADAPTERS_URL + 'probe.js';
+  script.onload = function () { log('скрипт с Pages выполнился', window.ZP_PROBE ? 'да' : 'НЕТ'); };
+  script.onerror = function () { log('скрипт с Pages выполнился', 'НЕТ'); };
+  document.body.appendChild(script);
+  ZP.loadAdapters(ZP.ADAPTERS_URL).then(function (r) {
+    log('адаптеры', r.loaded.join(', ') + (r.failed.length ? ' / не загрузились: ' + r.failed.join(', ') : ''));
+    ['lostfilms', 'doramy'].forEach(function (id) {
+      firstEpisode(id).then(function (v) { if (v) embeds[id] = v.embedUrl; }, fail(id));
+    });
+    firstEpisode('animevost').then(function (v) { if (v) mp4 = v.streams[0].url; }, fail('animevost'));
+  }, fail('index.json'));
+
+  function frame(url) {
+    var box = document.getElementById('frame'), f = document.createElement('iframe');
+    if (player) { player.close(); player = null; }
+    box.textContent = '';
+    if (!url) return log('плеер', 'адрес ещё не получен');
+    f.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+    f.src = url;
+    box.appendChild(f);
+    log('открыт', url);
+  }
+  window.addEventListener('message', function (e) { log('сообщение плеера от ' + e.origin, JSON.stringify(e.data).slice(0, 120)); });
+  document.addEventListener('keydown', function (e) {
+    log('клавиша', e.keyCode);
+    if (e.keyCode === 49) frame(embeds.lostfilms);
+    if (e.keyCode === 50) frame(embeds.doramy);
+    if (e.keyCode === 51 && mp4) {
+      document.getElementById('frame').textContent = '';
+      player = ZP.createPlayer(document.getElementById('frame'));
+      player.open(mp4, 0, {onTime: function (t) { if (t > 3 && t < 4) log('mp4 играет', 'да'); }, onError: function () { log('mp4 играет', 'НЕТ'); }});
+    }
+    if (e.keyCode === 10009 && window.tizen) window.tizen.application.getCurrentApplication().exit();
+  });
+  window.addEventListener('load', function () {
+    if (window.tizen) ['1', '2', '3'].forEach(function (k) { try { window.tizen.tvinputdevice.registerKey(k); } catch (e) {} });
+  });
+})();
+</script>
+</body>
+</html>
