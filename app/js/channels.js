@@ -28,15 +28,15 @@
     list.forEach(function (ch) {
       // сдвиг пишут и «+2», и «(+2)»
       var shift = (ch.name.match(/(?:\(\s*\+(\d+)\s*\)| \+(\d+)\b)/) || []).slice(1).filter(Boolean)[0];
-      var quality = (ch.name.match(/\((\d+[pi])\)/) || ch.name.match(/\b(4K|FHD|HD|SD)\b/) || [])[1] || '';
+      var quality = (ch.name.match(/\((\d+[pi])\)/) || ch.name.match(/\b(4K|UHD|FHD|HD|SD)\b/) || [])[1] || '';
       var note = (ch.name.match(/\[[^\]]*\]/g) || []).join(' ');
-      var name = ch.name.replace(/\[[^\]]*\]|\(\d+[pi]\)|\(\s*\+\d+\s*\)| \+\d+\b|\b(4K|FHD|HD|SD)\b/g, '').replace(/\s+/g, ' ').trim();
+      var name = ch.name.replace(/\[[^\]]*\]|\(\d+[pi]\)|\(\s*\+\d+\s*\)| \+\d+\b|\b(4K|UHD|FHD|HD|SD)\b/g, '').replace(/\s+/g, ' ').trim();
       var k = name.toLowerCase();
       var c = by.get(k) || by.set(k, {name: name, logo: ch.logo, group: ch.group, variants: []}).get(k);
       if (c.group === 'Undefined') c.group = ch.group;
       c.logo = c.logo || ch.logo;
-      c.variants.push({id: ch.id, logo: ch.logo, url: ch.url, shift: +shift || 0, q: parseInt(quality, 10) || {'4K': 2160, FHD: 1080, HD: 720, SD: 576}[quality] || 0,
-        label: [shift ? '+' + shift : '', quality, note].filter(Boolean).join(' ') || 'вариант'});
+      c.variants.push({id: ch.id, logo: ch.logo, url: ch.url, shift: +shift || 0, q: parseInt(quality, 10) || {'4K': 2160, UHD: 2160, FHD: 1080, HD: 720, SD: 576}[quality] || 0,
+        label: [shift ? '+' + shift : '', quality, note].filter(Boolean).join(' ') || 'обычный'});
     });
     var result = [];
     by.forEach(function (c) {

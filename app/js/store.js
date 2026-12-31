@@ -30,6 +30,8 @@
     } catch (e) {
       try { storage.setItem('zp.backup', raw); } catch (ignored) { /* память переполнена */ }
     }
+    // ТНТ в избранном с самого начала; один раз, чтобы убранный не возвращался
+    if (!data.tvSeeded) { data.tvFav['ТНТ'] = true; data.tvSeeded = true; }
     data.adult = false; // при каждом запуске Adult выключен
     function save() { try { storage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* работаем из памяти */ } }
 
