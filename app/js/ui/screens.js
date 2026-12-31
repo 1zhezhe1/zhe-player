@@ -244,7 +244,7 @@
       var first = ui.defaultSource(view), extra = ui.sourcesFor(view).filter(function (a) { return ui.named(a) && a.id !== first; }).map(function (a) { return a.name; });
       title = ui.CATS[view][1] + (ui.named(ui.adapter(first)) ? ' · ' + ui.sourceName(first) : '') + (extra.length ? ' (' + extra.join(', ') + ')' : '');
     }
-    else title = {settings: '⚙ Настройки', search: '⌕ Поиск', history: '◷ История'}[view] || ui.LISTS[view][1];
+    else title = {settings: '⚙ Настройки', search: '⌕ Поиск', history: '◷ История', tv: 'ТВ-каналы'}[view] || ui.LISTS[view][1];
     head.appendChild(el('span', '', title));
     head.appendChild(el('span', '', new Date().toTimeString().slice(0, 5)));
     main.appendChild(head);
@@ -252,6 +252,7 @@
     else if (view === 'settings') drawSettings(main);
     else if (view === 'search') drawSearch(main);
     else if (view === 'history') drawHistory(main);
+    else if (view === 'tv') ui.drawTv(main);
     else drawList(main, view);
   };
   // перерисовка без потери фокуса и прокрутки
@@ -289,6 +290,7 @@
       // мультфильмы даёт только TMDB: без ключа пункта нет
       if (k !== 'cartoon' || ui.sourcesFor(k).length) add(k, ui.CATS[k][0], ui.CATS[k][1]);
     });
+    if (ui.jellyfin) add('tv', 'ТВ', 'ТВ-каналы');
     if (ui.store.settings().adult) add('adult', ui.CATS.adult[0], ui.CATS.adult[1]);
     sep();
     add('history', '◷', 'История');

@@ -42,7 +42,7 @@
     if (typing && (ev.keyCode === 8 || (name === 'left' && ev.target.selectionStart > 0) || (name === 'right' && ev.target.selectionStart < ev.target.value.length))) return;
     ev.preventDefault();
     ui.wantCard = false;
-    if (ui.playerKey(name)) return;
+    if (ui.playerKey(name) || ui.tvKey(name)) return;
     if (name === 'back') back();
     else if (name === 'ok') { if (document.activeElement.click) document.activeElement.click(); }
     else if (name === 'left' || name === 'right' || name === 'up' || name === 'down') move(name);

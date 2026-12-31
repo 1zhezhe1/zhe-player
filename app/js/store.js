@@ -22,7 +22,7 @@
 
   ZP.createStore = function (storage, clock) {
     var now = clock || Date.now;
-    var empty = function () { return {records: [], history: {}, adult: false, pin: '8613', def: {}, tags: null}; };
+    var empty = function () { return {records: [], history: {}, adult: false, pin: '8613', def: {}, tvFav: {}, tags: null}; };
     var data = empty(), raw = null;
     try {
       raw = storage.getItem(KEY);
@@ -122,6 +122,7 @@
       },
       // копия: изменить adult можно только через toggleAdult с PIN
       settings: function () { return JSON.parse(JSON.stringify(data)); },
+      toggleTvFav: function (name) { if (data.tvFav[name]) delete data.tvFav[name]; else data.tvFav[name] = true; save(); },
       setDefault: function (category, sourceId) { data.def[category] = sourceId; save(); },
       toggleAdult: function (pin) {
         if (pin !== data.pin) return false;
