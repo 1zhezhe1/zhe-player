@@ -86,6 +86,13 @@
     return {now: cur, next: left[cur ? 1 : 0] || null};
   };
 
+  // те же правила, что и для фильмов (категория adult и закрытые теги из настроек),
+  // плюс пометки 18+/XXX, которыми взрослые каналы отмечают в плейлистах
+  ZP.isAdultChannel = function (c, isAdult) {
+    var marked = /18\s*\+|xxx|adult|porn|порно|эрот|взросл|хентай/i.test(c.group + ' ' + c.name);
+    return isAdult({category: marked ? 'adult' : '', genres: [c.group]});
+  };
+
   // следующий вариант того же сдвига времени ниже качеством
   ZP.lowerVariant = function (channel, cur) {
     return channel.variants.slice(channel.variants.indexOf(cur) + 1).filter(function (v) { return v.shift === cur.shift; })[0] || null;

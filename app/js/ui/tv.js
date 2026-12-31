@@ -37,7 +37,7 @@
     if (!channels) { load(); return main.appendChild(el('h2', '', 'Загружаю каналы…')); }
     loadGuide();
     var settings = ui.store.settings();
-    var all = channels.filter(function (c) { return settings.adult || !/xxx|18\+|adult|porn|эрот|взросл/i.test(c.group + ' ' + c.name); });
+    var all = channels.filter(function (c) { return settings.adult || !ZP.isAdultChannel(c, ui.store.isAdult); });
     var groups = ['Все', '★ Избранное'].concat(Array.from(new Set(all.map(function (c) { return c.group; }))).sort());
     var bar = el('div', 'btns');
     groups.forEach(function (g) { button(bar, 'g' + g, g, g === group, function () { group = g; ui.redraw(); }); });

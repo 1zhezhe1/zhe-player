@@ -48,3 +48,12 @@ test('programme guide: time zone, entities, only the next day', () => {
   assert.deepStrictEqual(ZP.onAir(undefined, now), {now: null, next: null});
   assert.strictEqual(ZP.parseM3U('#EXTINF:-1 tvg-id="7",K\nhttp://a/1')[0].id, '7');
 });
+
+test('adult channels follow the project rules', () => {
+  require('../app/js/store.js');
+  const store = ZP.createStore({getItem: () => null, setItem: () => {}});
+  const adult = (name, group) => ZP.isAdultChannel({name: name, group: group}, store.isAdult);
+  assert.deepStrictEqual([adult('A', '18+'), adult('B XXX', 'TV'), adult('C', 'Этти'), adult('Юрий ТВ', 'TV')], [true, true, true, false]);
+  store.setTags(['спорт']);
+  assert.strictEqual(adult('D', 'Спорт'), true);
+});
