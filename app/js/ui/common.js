@@ -96,7 +96,6 @@
     c.appendChild(ui.el('div', 'name', item.title));
     c.appendChild(ui.el('div', 'year', [item.year, sources.join(' + ')].filter(Boolean).join(' · ')));
     c.dataset.key = item.sourceId + ':' + item.id;
-    c.onfocus = function () { ui.$('#bg').style.backgroundImage = pic.style.backgroundImage; };
     ui.lookupInfo(item).then(function (hit) {
       if (!hit) return;
       if (hit.poster) { item.poster = hit.poster; ui.picture(pic, hit.poster); }
