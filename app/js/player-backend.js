@@ -13,6 +13,8 @@
       var cb = {};
       node.ontimeupdate = function () { if (cb.onTime && node.duration) cb.onTime(node.currentTime, node.duration); };
       node.onended = function () { if (cb.onEnd) cb.onEnd(); };
+      node.onwaiting = function () { if (cb.onBuffer) cb.onBuffer(true); };
+      node.onplaying = function () { if (cb.onBuffer) cb.onBuffer(false); };
       node.onerror = function () { if (cb.onError) cb.onError(); };
       return {
         open: function (url, start, callbacks) {
@@ -39,6 +41,8 @@
           av.open(url);
           av.setDisplayRect(0, 0, 1920, 1080);
           av.setListener({
+            onbufferingstart: function () { if (callbacks.onBuffer) callbacks.onBuffer(true); },
+            onbufferingcomplete: function () { if (callbacks.onBuffer) callbacks.onBuffer(false); },
             oncurrentplaytime: function (ms) { time = ms / 1000; if (callbacks.onTime && duration) callbacks.onTime(time, duration); },
             onstreamcompleted: function () { if (callbacks.onEnd) callbacks.onEnd(); },
             onerror: fail

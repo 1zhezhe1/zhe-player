@@ -17,7 +17,7 @@
       var x = new XMLHttpRequest();
       x.open(options.method || 'GET', url);
       x.timeout = 20000;
-      if (options.method === 'POST') x.setRequestHeader('Content-Type', options.type || 'application/x-www-form-urlencoded');
+      if (options.method === 'POST') x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
       x.onerror = x.ontimeout = function () { reject(fail('NETWORK', 'network: ' + url)); };
       x.onload = function () {
         if (x.status < 200 || x.status >= 300) return reject(fail('HTTP', 'http ' + x.status + ': ' + url));
@@ -33,10 +33,6 @@
     postForm: function (url, fields) {
       var body = Object.keys(fields).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(fields[k]); }).join('&');
       return request(url, {method: 'POST', body: body});
-    },
-    // пустой ответ (204) — не ошибка
-    postJSON: function (url, data) {
-      return request(url, {method: 'POST', type: 'application/json', body: JSON.stringify(data)}, 'text').then(function (t) { return t ? JSON.parse(t) : {}; });
     }
   };
 

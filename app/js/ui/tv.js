@@ -1,44 +1,53 @@
 (function () {
   var ZP = window.ZP, ui = ZP.ui, $ = ui.$, el = ui.el, button = ui.button;
-  var channels = null, failed = false, open = null, timer = 0, limit = 140;
-  var cfg = ZP.JELLYFIN;
-  ui.jellyfin = cfg && cfg.url && cfg.key ? ZP.jellyfin(cfg, ZP.http) : null;
+  var channels = null, failed = false, group = 'Все', open = null, timer = 0;
 
   function load() {
     failed = false;
-    ui.jellyfin.channels().then(function (list) { channels = list; }, function () { failed = true; })
-      .then(function () { if (ui.view === 'tv') ui.redraw(); });
+    // адрес плейлиста — в playlist-key.js, в репозиторий он не попадает
+    ZP.http.getText(ZP.PLAYLIST.m3u).then(function (text) {
+      channels = ZP.groupChannels(ZP.parseM3U(text));
+      if (!channels.length) failed = true;
+    }, function () { failed = true; }).then(function () { if (ui.view === 'tv') ui.redraw(); });
   }
 
   ui.drawTv = function (main) {
     if (failed) {
       var again = el('div', 'btns');
-      button(again, 'retry', 'Сервер Jellyfin не отвечает — Повторить', false, function () { load(); ui.redraw(); });
+      button(again, 'retry', 'Не удалось загрузить каналы — Повторить', false, function () { load(); ui.redraw(); });
       return main.appendChild(again);
     }
     if (!channels) { load(); return main.appendChild(el('h2', '', 'Загружаю каналы…')); }
-    var fav = ui.store.settings().tvFav;
+    var settings = ui.store.settings();
+    var all = channels.filter(function (c) { return settings.adult || !/xxx|18\+|adult|porn|эрот|взросл/i.test(c.group + ' ' + c.name); });
+    var groups = ['Все', '★ Избранное'].concat(Array.from(new Set(all.map(function (c) { return c.group; }))).sort());
+    var bar = el('div', 'btns');
+    groups.forEach(function (g) { button(bar, 'g' + g, g, g === group, function () { group = g; ui.redraw(); }); });
+    main.appendChild(bar);
     var list = function (title, items) {
       var grid = el('div', 'btns');
       items.forEach(function (c) {
-        var b = button(grid, 'c' + title + c.id, '', false, function () { watch(c); });
+        var b = button(grid, 'c' + title + c.name, '', false, function () { watch(c); });
         b.classList.add('chan');
-        if (c.logo) { var img = el('img'); img.src = c.logo; img.onerror = function () { b.removeChild(img); }; b.appendChild(img); }
-        b.appendChild(document.createTextNode((fav[c.name] ? '★ ' : '') + c.name));
+        if (/^https?:/.test(c.logo)) { var img = el('img'); img.src = c.logo; img.onerror = function () { b.removeChild(img); }; b.appendChild(img); }
+        b.appendChild(document.createTextNode((settings.tvFav[c.name] ? '★ ' : '') + c.name + (c.variants.length > 1 ? ' · ' + c.variants.length + ' вар.' : '')));
       });
       main.appendChild(el('h2', '', title + ': ' + items.length));
       main.appendChild(grid);
     };
-    var favs = channels.filter(function (c) { return fav[c.name]; });
-    if (favs.length) list('★ Избранное', favs);
+    var fav = all.filter(function (c) { return settings.tvFav[c.name]; });
+    if (group === '★ Избранное') return list(group, fav);
+    if (group === 'Все' && fav.length) list('★ Избранное', fav);
     // по 140 плиток: у слабого телевизора сотни логотипов сразу тормозят
-    list('Все', channels.slice(0, limit));
-    if (channels.length > limit) {
+    var rest = all.filter(function (c) { return group === 'Все' || c.group === group; });
+    list(group, rest.slice(0, limit));
+    if (rest.length > limit) {
       var more = el('div', 'btns');
-      button(more, 'morech', 'Показать ещё (' + (channels.length - limit) + ')', false, function () { limit += 140; ui.redraw(); });
+      button(more, 'morech', 'Показать ещё (' + (rest.length - limit) + ')', false, function () { limit += 140; ui.redraw(); });
       main.appendChild(more);
     }
   };
+  var limit = 140;
 
   function showBar() {
     var bar = $('#tv .btns');
@@ -51,25 +60,41 @@
     box.id = 'tv'; msg.id = 'msg';
     box.appendChild(bar); box.appendChild(msg);
     document.body.appendChild(box);
-    var me = open = {back: document.activeElement.dataset.key, player: null, stream: null};
-    var fail = function () { msg.textContent = 'Канал сейчас недоступен'; showBar(); };
+    var saved = ui.store.settings().tvVariant[c.name];
+    var cur = c.variants.filter(function (v) { return v.url === saved; })[0] || c.variants[0];
+    open = {back: document.activeElement.dataset.key, player: null};
+    var watchdog = null, me = open;
+    var play = function () {
+      if (open.player) open.player.close();
+      if (watchdog) watchdog.stop();
+      watchdog = me.watchdog = ZP.stallWatch(function () {
+        var next = ZP.lowerVariant(c, cur);
+        if (open !== me || !next) return;
+        cur = next; // выбор вручную не перезаписываем: в другой раз начнём с него
+        play();
+        draw('back');
+        msg.textContent = 'Слабая связь — качество: ' + cur.label;
+      });
+      msg.textContent = '';
+      open.player = ZP.createPlayer(box);
+      open.player.open(cur.url, 0, {onBuffer: watchdog, onError: function () {
+        msg.textContent = 'Канал сейчас недоступен' + (c.variants.length > 1 ? ' — попробуйте другой вариант' : '');
+        showBar();
+      }});
+    };
     var draw = function (focus) {
       bar.textContent = '';
       var fav = ui.store.settings().tvFav[c.name];
       button(bar, 'back', '‹ Назад · ' + c.name, false, ui.closeTv);
       button(bar, 'fav', fav ? '★ В избранном' : '☆ В избранное', false, function () { ui.store.toggleTvFav(c.name); draw('fav'); });
+      if (c.variants.length > 1) c.variants.forEach(function (v, n) {
+        button(bar, 'v' + n, v.label, v === cur, function () { cur = v; ui.store.setTvVariant(c.name, v.url); play(); draw('v' + n); });
+      });
       showBar();
       ui.focusKey(bar, focus);
     };
-    msg.textContent = 'Загрузка…';
+    play();
     draw('back');
-    ui.jellyfin.open(c.id).then(function (stream) {
-      if (open !== me) return stream.close(); // уже вышли из канала
-      me.stream = stream;
-      msg.textContent = '';
-      me.player = ZP.createPlayer(box);
-      me.player.open(stream.url, 0, {onError: fail});
-    }).catch(function () { if (open === me) fail(); });
   }
   ui.tvKey = function (name) {
     if (!open) return false;
@@ -83,8 +108,8 @@
   };
   ui.closeTv = function () {
     if (!open) return;
-    if (open.player) open.player.close();
-    if (open.stream) open.stream.close();
+    open.player.close();
+    if (open.watchdog) open.watchdog.stop();
     document.body.removeChild($('#tv'));
     var back = open.back;
     open = null;

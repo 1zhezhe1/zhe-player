@@ -9,4 +9,4 @@ tests/fixtures/lostfilms/
 tests/fixtures/pornhub/
 docs/filmix-instrukciya.md
 app/js/tmdb-key.js
-app/js/jellyfin-key.js
+app/js/playlist-key.js

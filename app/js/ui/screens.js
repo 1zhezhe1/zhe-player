@@ -290,7 +290,7 @@
       // мультфильмы даёт только TMDB: без ключа пункта нет
       if (k !== 'cartoon' || ui.sourcesFor(k).length) add(k, ui.CATS[k][0], ui.CATS[k][1]);
     });
-    if (ui.jellyfin) add('tv', 'ТВ', 'ТВ-каналы');
+    if (ZP.PLAYLIST && ZP.PLAYLIST.m3u) add('tv', 'ТВ', 'ТВ-каналы');
     if (ui.store.settings().adult) add('adult', ui.CATS.adult[0], ui.CATS.adult[1]);
     sep();
     add('history', '◷', 'История');
