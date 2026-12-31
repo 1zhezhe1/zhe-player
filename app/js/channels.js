@@ -65,9 +65,10 @@
     var shift = m[7] ? (m[7] === '-' ? -1 : 1) * (m[8] * 60 + +m[9]) * 60000 : 0;
     return Date.UTC(m[1], m[2] - 1, m[3], m[4], m[5], m[6] || 0) - shift;
   };
+  // порциями по 1000 передач, чтобы пульт не замирал → Promise с {id канала: [{start, stop, title}]}
   ZP.parseEPG = function (text, now) {
-    var guide = {};
-    String(text || '').split('<programme ').slice(1).forEach(function (part) {
+    var xml = String(text || ''), tag = '<programme ', guide = {}, at = xml.indexOf(tag);
+    var add = function (part) {
       var head = part.slice(0, part.indexOf('>'));
       var attr = function (n) { var m = head.match(new RegExp(n + '="([^"]*)"')); return m ? m[1] : ''; };
       var start = time(attr('start')), stop = time(attr('stop'));
@@ -75,9 +76,19 @@
       var title = part.match(/<title[^>]*>([^<]*)<\/title>/);
       var id = decode(attr('channel'));
       (guide[id] || (guide[id] = [])).push({start: start, stop: stop, title: title ? decode(title[1]).trim() : ''});
+    };
+    return new Promise(function (resolve) {
+      (function step() {
+        for (var n = 0; at !== -1 && n < 1000; n++) {
+          var next = xml.indexOf(tag, at + tag.length);
+          add(xml.slice(at + tag.length, next === -1 ? xml.length : next));
+          at = next;
+        }
+        if (at !== -1) return setTimeout(step, 0);
+        Object.keys(guide).forEach(function (k) { guide[k].sort(function (x, y) { return x.start - y.start; }); });
+        resolve(guide);
+      })();
     });
-    Object.keys(guide).forEach(function (k) { guide[k].sort(function (a, b) { return a.start - b.start; }); });
-    return guide;
   };
   // → {now, next}; любое из двух может отсутствовать
   ZP.onAir = function (list, at) {

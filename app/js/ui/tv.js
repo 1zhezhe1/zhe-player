@@ -18,9 +18,11 @@
     if (!ZP.PLAYLIST.epg || Date.now() - guideAt < 6 * 3600000) return;
     guideAt = Date.now();
     ZP.http.getText(ZP.PLAYLIST.epg, 120000).then(function (xml) {
-      guide = ZP.parseEPG(xml, Date.now());
-      if (ui.view === 'tv' && !open) ui.redraw();
-    }, function () { guideAt = 0; });
+      return ZP.parseEPG(xml, Date.now());
+    }).then(function (parsed) {
+      guide = parsed;
+      if (ui.view === 'tv' && !open) ui.refresh();
+    }).catch(function () { guideAt = 0; });
   }
   var clock = function (t) { return new Date(t).toTimeString().slice(0, 5); };
   function airText(c) {
@@ -47,7 +49,7 @@
       items.forEach(function (c) {
         var b = button(grid, 'c' + title + c.name, '', false, function () { watch(c); });
         b.classList.add('chan');
-        if (/^https?:/.test(c.logo)) { var img = el('img'); img.src = c.logo; img.onerror = function () { b.removeChild(img); }; b.appendChild(img); }
+        if (/^https?:/.test(c.logo)) { var img = el('img'); img.onerror = function () { b.removeChild(img); }; b.appendChild(img); ui.lazy(img, function () { img.src = c.logo; }); }
         b.appendChild(document.createTextNode((settings.tvFav[c.name] ? '★ ' : '') + c.name + (c.variants.length > 1 ? ' · ' + c.variants.length + ' вар.' : '')));
         var air = ZP.onAir(guide[c.id], Date.now()).now;
         if (air) b.appendChild(el('span', 'air', air.title));
@@ -58,16 +60,16 @@
     var fav = all.filter(function (c) { return settings.tvFav[c.name]; });
     if (group === '★ Избранное') return list(group, fav);
     if (group === 'Все' && fav.length) list('★ Избранное', fav);
-    // по 140 плиток: у слабого телевизора сотни логотипов сразу тормозят
+    // по 60 плиток: у слабого телевизора сотни плиток сразу тормозят
     var rest = all.filter(function (c) { return group === 'Все' || c.group === group; });
     list(group, rest.slice(0, limit));
     if (rest.length > limit) {
       var more = el('div', 'btns');
-      button(more, 'morech', 'Показать ещё (' + (rest.length - limit) + ')', false, function () { limit += 140; ui.redraw(); });
+      button(more, 'morech', 'Показать ещё (' + (rest.length - limit) + ')', false, function () { limit += 60; ui.redraw(); });
       main.appendChild(more);
     }
   };
-  var limit = 140;
+  var limit = 60;
 
   function showBar() {
     var bar = $('#tv .btns');

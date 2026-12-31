@@ -32,7 +32,7 @@
       // раздел собирается из смешанных страниц (дорамы и фильмы): дочитываем, пока не наберётся ряд
       var deeper = sources.some(function (a) { return f.more[a.id] && f.next[a.id] <= 6; });
       if (!f.errors.length && deeper && merged(category).length < 14) loadMore(category);
-      if (ui.view === category) ui.redraw();
+      if (ui.view === category) ui.refresh();
     });
     return f.loading;
   }
@@ -55,7 +55,7 @@
         if (a.fullCatalog) return Promise.resolve(local(catalogOf(a).items()));
         if (a.browse) return a.browse(filters, 1, category).then(function (r) { return {sourceId: a.id, items: ui.tag(a.id, r.items)}; }, function () { return local(f.items[a.id] || []); });
         return Promise.resolve(local(f.items[a.id] || []));
-      })).then(function (lists) { f.filtered = lists; if (ui.view === category) ui.redraw(); });
+      })).then(function (lists) { f.filtered = lists; if (ui.view === category) ui.refresh(); });
     };
     ui.sourcesFor(category).filter(function (a) { return a.fullCatalog && !catalogOf(a).done(); }).forEach(function (a) {
       var progress = 0;
@@ -255,10 +255,16 @@
     else if (view === 'tv') ui.drawTv(main);
     else drawList(main, view);
   };
+  // из фоновой загрузки: ответы, пришедшие подряд, дают одну перерисовку
+  var pending = 0;
+  ui.refresh = function () {
+    if (!pending) pending = setTimeout(function () { pending = 0; ui.redraw(); }, 300);
+  };
   // перерисовка без потери фокуса и прокрутки
   ui.redraw = function () {
     var main = $('#main'), top = main.scrollTop, a = document.activeElement;
     var key = a && main.contains(a) ? a.dataset.key : null;
+    ui.unwatch(main);
     ui.render();
     main.scrollTop = top;
     if (key) ui.focusKey(main, key);

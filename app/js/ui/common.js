@@ -31,7 +31,31 @@
     if (first) first.focus({preventScroll: true});
     return false;
   };
+  // картинка грузится, когда элемент появляется на экране: сотни сразу тормозят слабый телевизор
+  var watcher = typeof IntersectionObserver === 'function' && new IntersectionObserver(function (entries) {
+    entries.forEach(function (x) {
+      var e = x.target, load = e.load;
+      if (!x.isIntersecting || !load) return;
+      e.load = null;
+      watcher.unobserve(e);
+      load();
+    });
+  });
+  ui.lazy = function (e, load) {
+    if (!watcher) return load();
+    e.load = load;
+    e.classList.add('lazy');
+    watcher.observe(e);
+  };
+  ui.unwatch = function (scope) {
+    if (watcher) Array.prototype.forEach.call(scope.querySelectorAll('.lazy'), function (e) { watcher.unobserve(e); });
+  };
+  ui.lazyPicture = function (e, url) {
+    e.url = url;
+    ui.lazy(e, function () { ui.picture(e, e.url); });
+  };
   ui.picture = function (e, url) {
+    if (e.load) { e.url = url; return; } // ещё не показана: запоминаем новый адрес
     e.style.backgroundImage = url ? 'url("' + String(url).replace(/["\\\n]/g, '') + '")' : 'linear-gradient(160deg,#2a2f45,#141620)';
   };
   ui.time = function (s) { var sec = Math.floor(s % 60); return Math.floor(s / 60) + ':' + (sec < 10 ? '0' : '') + sec; };
@@ -85,7 +109,7 @@
   ui.card = function (item) {
     var c = ui.focusable(ui.el('div', 'card'), function () { ui.openTitle(item); });
     var pic = ui.el('div', 'pic');
-    ui.picture(pic, item.poster);
+    ui.lazyPicture(pic, item.poster);
     if (item.rating) pic.appendChild(ui.el('div', 'badge', item.rating));
     if (ui.store.hasNew(item)) pic.appendChild(ui.el('div', 'tag', 'новые серии'));
     else if (item.seriesLabel) pic.appendChild(ui.el('div', 'tag', item.seriesLabel));

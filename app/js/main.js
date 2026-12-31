@@ -51,15 +51,16 @@
 
   // метка «новые серии» у избранного и «Смотрю», по одному
   function checkNew() {
+    var changed = false;
     ui.store.list('fav').concat(ui.store.list('watching')).reduce(function (chain, item) {
       var adapter = ui.adapter(item.sourceId);
       if (!adapter) return chain;
       return chain.then(function () {
         return adapter.details(item.id).then(function (info) {
-          if (info.seriesLabel) item.seriesLabel = info.seriesLabel;
+          if (info.seriesLabel && info.seriesLabel !== item.seriesLabel) { item.seriesLabel = info.seriesLabel; changed = true; }
         }, function () {});
       });
-    }, Promise.resolve()).then(function () { if (!ui.title && ui.CATS[ui.view]) ui.redraw(); });
+    }, Promise.resolve()).then(function () { if (changed && !ui.title && ui.CATS[ui.view]) ui.refresh(); });
   }
 
   ZP.registerKeys();
