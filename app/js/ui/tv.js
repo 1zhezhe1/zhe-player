@@ -1,6 +1,6 @@
 (function () {
   var ZP = window.ZP, ui = ZP.ui, $ = ui.$, el = ui.el, button = ui.button;
-  var channels = null, failed = false, group = 'Все', open = null, timer = 0, query = '';
+  var channels = null, failed = false, group = 'Все', open = null, timer = 0, query = '', typing = false;
 
   function load() {
     failed = false;
@@ -41,12 +41,26 @@
     var settings = ui.store.settings();
     var all = channels.filter(function (c) { return settings.adult || !ZP.isAdultChannel(c, ui.store.isAdult); });
     var groups = ['Все', '★ Избранное'].concat(Array.from(new Set(all.map(function (c) { return c.group; }))).sort());
-    var input = ui.focusable(el('input', 'btn'), function () { query = input.value; ui.redraw(); });
-    input.value = query;
-    input.placeholder = 'Поиск канала и Enter';
-    input.dataset.key = 'tvquery';
-    input.style.width = '30rem';
-    main.appendChild(input);
+    // поле и клавиатура появляются только по кнопке: иначе они всплывают, когда просто идёшь мимо
+    var find = el('div', 'btns');
+    main.appendChild(find);
+    if (typing) {
+      var input = ui.focusable(el('input', 'btn'), function () {
+        query = input.value; typing = false; ui.redraw(); ui.focusKey($('#main'), 'tvfind');
+      });
+      input.value = query;
+      input.placeholder = 'Название канала и Enter';
+      input.dataset.key = 'tvquery';
+      input.style.width = '30rem';
+      // «Готово» на клавиатуре телевизора
+      input.onkeydown = function (ev) { if (ev.keyCode === 65376) input.click(); };
+      find.appendChild(input);
+    } else {
+      button(find, 'tvfind', query ? '⌕ ' + query : '⌕ Поиск канала', false, function () {
+        typing = true; ui.redraw(); ui.focusKey($('#main'), 'tvquery');
+      });
+      if (query) button(find, 'tvclear', '✕ Показать все', false, function () { query = ''; ui.redraw(); ui.focusKey($('#main'), 'tvfind'); });
+    }
     var bar = el('div', 'btns');
     groups.forEach(function (g) { button(bar, 'g' + g, g, g === group, function () { group = g; ui.redraw(); }); });
     main.appendChild(bar);
