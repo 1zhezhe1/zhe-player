@@ -4,10 +4,8 @@
 
   function load() {
     failed = false;
-    ZP.http.getJSON(ZP.BASE_URL + 'channels.json').then(function (playlists) {
-      return Promise.all(playlists.map(function (url) { return ZP.http.getText(url); }));
-    }).then(function (texts) {
-      channels = ZP.groupChannels([].concat.apply([], texts.map(ZP.parseM3U)));
+    ZP.http.getJSON(ZP.BASE_URL + 'channels.json').then(function (list) {
+      channels = ZP.readChannels(list);
     }, function () { failed = true; }).then(function () { if (ui.view === 'tv') ui.redraw(); });
   }
 
@@ -20,7 +18,7 @@
     if (!channels) { load(); return main.appendChild(el('h2', '', 'Загружаю каналы…')); }
     var settings = ui.store.settings();
     var all = channels.filter(function (c) { return settings.adult || c.group !== 'XXX'; });
-    var groups = ['Все', '★ Избранное'].concat(Array.from(new Set(all.map(function (c) { return c.group; }))).sort());
+    var groups = ['Все', '★ Избранное'].concat(Array.from(new Set(all.map(function (c) { return c.group; }))));
     var bar = el('div', 'btns');
     groups.forEach(function (g) { button(bar, 'g' + g, g, g === group, function () { group = g; ui.redraw(); }); });
     main.appendChild(bar);
@@ -83,7 +81,7 @@
       showBar();
       ui.focusKey(bar, focus);
     };
-    play();
+    if (cur) play(); else msg.textContent = 'Ссылка на трансляцию ещё не добавлена';
     draw('back');
   }
   ui.tvKey = function (name) {
@@ -98,7 +96,7 @@
   };
   ui.closeTv = function () {
     if (!open) return;
-    open.player.close();
+    if (open.player) open.player.close();
     document.body.removeChild($('#tv'));
     var back = open.back;
     open = null;
