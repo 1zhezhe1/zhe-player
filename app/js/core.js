@@ -16,7 +16,7 @@
     return new Promise(function (resolve, reject) {
       var x = new XMLHttpRequest();
       x.open(options.method || 'GET', url);
-      x.timeout = 20000;
+      x.timeout = options.timeout || 20000;
       if (options.method === 'POST') x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
       x.onerror = x.ontimeout = function () { reject(fail('NETWORK', 'network: ' + url)); };
       x.onload = function () {
@@ -29,7 +29,7 @@
   }
   ZP.http = {
     getJSON: function (url) { return request(url, {}); },
-    getText: function (url) { return request(url, {}, 'text'); },
+    getText: function (url, timeout) { return request(url, {timeout: timeout}, 'text'); },
     postForm: function (url, fields) {
       var body = Object.keys(fields).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(fields[k]); }).join('&');
       return request(url, {method: 'POST', body: body});

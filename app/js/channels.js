@@ -12,6 +12,7 @@
         var comma = l.lastIndexOf('",');
         comma = comma === -1 ? l.indexOf(',') + 1 : comma + 2;
         ch = HEADERS.test(l) ? null : {name: l.slice(comma).trim(), logo: attr('tvg-logo'), group: attr('group-title').split(';')[0] || 'Undefined'};
+        if (ch && attr('tvg-id')) ch.id = attr('tvg-id'); // по нему ищется телепрограмма
       } else if (l.indexOf('#EXTVLCOPT') === 0 && HEADERS.test(l)) ch = null;
       else if (l && l.charAt(0) !== '#' && ch) {
         if (/^https?:\/\//.test(l)) list.push(Object.assign(ch, {url: l}));
@@ -33,6 +34,7 @@
       var c = by.get(k) || by.set(k, {name: name, logo: ch.logo, group: ch.group, variants: []}).get(k);
       if (c.group === 'Undefined') c.group = ch.group;
       c.logo = c.logo || ch.logo;
+      if (ch.id && !c.id) c.id = ch.id;
       c.variants.push({url: ch.url, shift: +shift || 0, q: parseInt(quality, 10) || {'4K': 2160, FHD: 1080, HD: 720, SD: 576}[quality] || 0,
         label: [shift ? '+' + shift : '', quality, note].filter(Boolean).join(' ') || 'вариант'});
     });
@@ -47,6 +49,41 @@
       result.push(c);
     });
     return result;
+  };
+
+  // телепрограмма XMLTV. Файл на десятки мегабайт, поэтому без DOM и только ближайшие сутки.
+  var ENTITIES = {amp: '&', lt: '<', gt: '>', quot: '"', apos: "'"};
+  var decode = function (s) {
+    return s.replace(/&(#x?[0-9a-f]+|\w+);/gi, function (all, e) {
+      if (e.charAt(0) !== '#') return ENTITIES[e] || all;
+      return String.fromCodePoint(e.charAt(1) === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1));
+    });
+  };
+  var time = function (s) {
+    var m = String(s).match(/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)?\s*(?:([+-])(\d\d)(\d\d))?/);
+    if (!m) return NaN;
+    var shift = m[7] ? (m[7] === '-' ? -1 : 1) * (m[8] * 60 + +m[9]) * 60000 : 0;
+    return Date.UTC(m[1], m[2] - 1, m[3], m[4], m[5], m[6] || 0) - shift;
+  };
+  ZP.parseEPG = function (text, now) {
+    var guide = {};
+    String(text || '').split('<programme ').slice(1).forEach(function (part) {
+      var head = part.slice(0, part.indexOf('>'));
+      var attr = function (n) { var m = head.match(new RegExp(n + '="([^"]*)"')); return m ? m[1] : ''; };
+      var start = time(attr('start')), stop = time(attr('stop'));
+      if (!(stop > now && start < now + 86400000)) return;
+      var title = part.match(/<title[^>]*>([^<]*)<\/title>/);
+      var id = decode(attr('channel'));
+      (guide[id] || (guide[id] = [])).push({start: start, stop: stop, title: title ? decode(title[1]).trim() : ''});
+    });
+    Object.keys(guide).forEach(function (k) { guide[k].sort(function (a, b) { return a.start - b.start; }); });
+    return guide;
+  };
+  // → {now, next}; любое из двух может отсутствовать
+  ZP.onAir = function (list, at) {
+    var left = (list || []).filter(function (p) { return p.stop > at; });
+    var cur = left[0] && left[0].start <= at ? left[0] : null;
+    return {now: cur, next: left[cur ? 1 : 0] || null};
   };
 
   // следующий вариант того же сдвига времени ниже качеством

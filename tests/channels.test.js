@@ -36,3 +36,15 @@ test('three bufferings in a minute mean a weak link', () => {
   w(true); w.stop();
   assert.strictEqual(n, 1);
 });
+
+test('programme guide: time zone, entities, only the next day', () => {
+  const p = (from, to, title) => '<programme start="' + from + '" stop="' + to + '" channel="7">\n <title>' + title + '</title></programme>';
+  const now = Date.UTC(2026, 11, 31, 17, 45);
+  const g = ZP.parseEPG(p('20261231203000 +0300', '20261231210000 +0300', 'A &amp; B') + p('20261231180000 +0000', '20261231190000 +0000', 'Next')
+    + p('20261231100000 +0000', '20261231110000 +0000', 'old') + p('20270103100000 +0000', '20270103110000 +0000', 'far'), now);
+  assert.deepStrictEqual(g['7'].map(x => x.title), ['A & B', 'Next']);
+  const a = ZP.onAir(g['7'], now);
+  assert.deepStrictEqual([a.now.title, a.next.title], ['A & B', 'Next']);
+  assert.deepStrictEqual(ZP.onAir(undefined, now), {now: null, next: null});
+  assert.strictEqual(ZP.parseM3U('#EXTINF:-1 tvg-id="7",K\nhttp://a/1')[0].id, '7');
+});

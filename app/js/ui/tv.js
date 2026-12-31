@@ -8,7 +8,24 @@
     ZP.http.getText(ZP.PLAYLIST.m3u).then(function (text) {
       channels = ZP.groupChannels(ZP.parseM3U(text));
       if (!channels.length) failed = true;
+      else loadGuide();
     }, function () { failed = true; }).then(function () { if (ui.view === 'tv') ui.redraw(); });
+  }
+
+  var guide = {}, guideAt = 0;
+  // программа приходит позже каналов и не задерживает их; обновляется раз в 6 часов
+  function loadGuide() {
+    if (!ZP.PLAYLIST.epg || Date.now() - guideAt < 6 * 3600000) return;
+    guideAt = Date.now();
+    ZP.http.getText(ZP.PLAYLIST.epg, 120000).then(function (xml) {
+      guide = ZP.parseEPG(xml, Date.now());
+      if (ui.view === 'tv' && !open) ui.redraw();
+    }, function () { guideAt = 0; });
+  }
+  var clock = function (t) { return new Date(t).toTimeString().slice(0, 5); };
+  function airText(c) {
+    var a = ZP.onAir(guide[c.id], Date.now());
+    return [a.now ? 'Сейчас: ' + a.now.title + ' (до ' + clock(a.now.stop) + ')' : '', a.next ? 'Далее в ' + clock(a.next.start) + ': ' + a.next.title : ''].filter(Boolean).join(' · ');
   }
 
   ui.drawTv = function (main) {
@@ -18,6 +35,7 @@
       return main.appendChild(again);
     }
     if (!channels) { load(); return main.appendChild(el('h2', '', 'Загружаю каналы…')); }
+    loadGuide();
     var settings = ui.store.settings();
     var all = channels.filter(function (c) { return settings.adult || !/xxx|18\+|adult|porn|эрот|взросл/i.test(c.group + ' ' + c.name); });
     var groups = ['Все', '★ Избранное'].concat(Array.from(new Set(all.map(function (c) { return c.group; }))).sort());
@@ -31,6 +49,8 @@
         b.classList.add('chan');
         if (/^https?:/.test(c.logo)) { var img = el('img'); img.src = c.logo; img.onerror = function () { b.removeChild(img); }; b.appendChild(img); }
         b.appendChild(document.createTextNode((settings.tvFav[c.name] ? '★ ' : '') + c.name + (c.variants.length > 1 ? ' · ' + c.variants.length + ' вар.' : '')));
+        var air = ZP.onAir(guide[c.id], Date.now()).now;
+        if (air) b.appendChild(el('span', 'air', air.title));
       });
       main.appendChild(el('h2', '', title + ': ' + items.length));
       main.appendChild(grid);
@@ -51,14 +71,17 @@
 
   function showBar() {
     var bar = $('#tv .btns');
+    var air = $('#tv .epg');
     bar.style.display = 'flex';
+    air.style.display = air.textContent ? 'block' : 'none';
     clearTimeout(timer);
-    timer = setTimeout(function () { bar.style.display = 'none'; }, 6000);
+    timer = setTimeout(function () { bar.style.display = 'none'; air.style.display = 'none'; }, 6000);
   }
   function watch(c) {
     var box = el('div'), bar = el('div', 'btns'), msg = el('div');
     box.id = 'tv'; msg.id = 'msg';
     box.appendChild(bar); box.appendChild(msg);
+    box.appendChild(el('div', 'epg', airText(c)));
     document.body.appendChild(box);
     var saved = ui.store.settings().tvVariant[c.name];
     var cur = c.variants.filter(function (v) { return v.url === saved; })[0] || c.variants[0];
