@@ -83,11 +83,11 @@ test('adult tags', () => {
   s.setTags(null);
   assert.ok(hidden(['гарем']), 'сохраняется последний список');
 });
-test('activeSources, defaults, voice, ignored, tv', () => {
+test('activeSources, defaults, voice, ignored', () => {
   const m = mem(), s = ZP.createStore(m);
   const list = [{id: 'x', categories: ['anime']}, {id: 'p', categories: ['adult']}];
   assert.deepStrictEqual(s.activeSources(list).map(a => a.id), ['x']);
-  s.setDefault('anime', 'x'); s.setVoice('a:1', 'v'); s.toggle(item(), 'ignored'); s.toggleTvFav('N'); s.setTvVariant('N', 'u');
+  s.setDefault('anime', 'x'); s.setVoice('a:1', 'v'); s.toggle(item(), 'ignored');
   const t = ZP.createStore(m);
-  assert.deepStrictEqual([t.settings().def.anime, t.voice('a:1'), t.ignored().has('a:1'), t.settings().tvFav.N, t.settings().tvVariant.N], ['x', 'v', true, true, 'u']);
+  assert.deepStrictEqual([t.settings().def.anime, t.voice('a:1'), t.ignored().has('a:1')], ['x', 'v', true]);
 });

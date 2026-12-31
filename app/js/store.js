@@ -22,7 +22,7 @@
 
   ZP.createStore = function (storage, clock) {
     var now = clock || Date.now;
-    var empty = function () { return {records: [], history: {}, adult: false, pin: '8613', def: {}, tvFav: {}, tvVariant: {}, tags: null}; };
+    var empty = function () { return {records: [], history: {}, adult: false, pin: '8613', def: {}, tags: null}; };
     var data = empty(), raw = null;
     try {
       raw = storage.getItem(KEY);
@@ -128,8 +128,6 @@
         data.adult = !data.adult; save(); return true;
       },
       setTags: function (list) { if (Array.isArray(list)) { data.tags = list; save(); } },
-      toggleTvFav: function (name) { if (data.tvFav[name]) delete data.tvFav[name]; else data.tvFav[name] = true; save(); },
-      setTvVariant: function (name, url) { data.tvVariant[name] = url; save(); },
       isAdult: isAdult,
       visible: visible,
       activeSources: function (sources) {
