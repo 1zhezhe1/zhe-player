@@ -57,3 +57,13 @@ test('adult channels follow the project rules', () => {
   store.setTags(['спорт']);
   assert.strictEqual(adult('D', 'Спорт'), true);
 });
+
+test('time shifts in brackets are one channel; search ignores case and ё', () => {
+  const g = ZP.groupChannels(ZP.parseM3U(['#EXTINF:-1 tvg-id="4" ,Первый канал (+4) HD', 'http://a/4', '#EXTINF:-1 tvg-id="1" ,Первый канал', 'http://a/1',
+    '#EXTINF:-1 tvg-id="2" ,Первый канал (+2)', 'http://a/2', '#EXTINF:-1,Ёлки', 'http://a/e'].join('\n')));
+  assert.deepStrictEqual(g.map(c => c.name), ['Первый канал', 'Ёлки']);
+  assert.deepStrictEqual(g[0].variants.map(v => [v.label, v.id]), [['вариант', '1'], ['+2', '2'], ['+4 HD', '4']]);
+  assert.strictEqual(g[0].id, '1');
+  assert.deepStrictEqual(ZP.findChannels(g, ' елк').map(c => c.name), ['Ёлки']);
+  assert.strictEqual(ZP.findChannels(g, '').length, 2);
+});

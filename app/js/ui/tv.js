@@ -1,6 +1,6 @@
 (function () {
   var ZP = window.ZP, ui = ZP.ui, $ = ui.$, el = ui.el, button = ui.button;
-  var channels = null, failed = false, group = 'Все', open = null, timer = 0;
+  var channels = null, failed = false, group = 'Все', open = null, timer = 0, query = '';
 
   function load() {
     failed = false;
@@ -25,8 +25,8 @@
     }).catch(function () { guideAt = 0; });
   }
   var clock = function (t) { return new Date(t).toTimeString().slice(0, 5); };
-  function airText(c) {
-    var a = ZP.onAir(guide[c.id], Date.now());
+  function airText(c, id) {
+    var a = ZP.onAir(guide[id || c.id], Date.now());
     return [a.now ? 'Сейчас: ' + a.now.title + ' (до ' + clock(a.now.stop) + ')' : '', a.next ? 'Далее в ' + clock(a.next.start) + ': ' + a.next.title : ''].filter(Boolean).join(' · ');
   }
 
@@ -41,6 +41,12 @@
     var settings = ui.store.settings();
     var all = channels.filter(function (c) { return settings.adult || !ZP.isAdultChannel(c, ui.store.isAdult); });
     var groups = ['Все', '★ Избранное'].concat(Array.from(new Set(all.map(function (c) { return c.group; }))).sort());
+    var input = ui.focusable(el('input', 'btn'), function () { query = input.value; ui.redraw(); });
+    input.value = query;
+    input.placeholder = 'Поиск канала и Enter';
+    input.dataset.key = 'tvquery';
+    input.style.width = '30rem';
+    main.appendChild(input);
     var bar = el('div', 'btns');
     groups.forEach(function (g) { button(bar, 'g' + g, g, g === group, function () { group = g; ui.redraw(); }); });
     main.appendChild(bar);
@@ -57,19 +63,13 @@
       main.appendChild(el('h2', '', title + ': ' + items.length));
       main.appendChild(grid);
     };
+    // поиск идёт по всем группам
+    if (query.trim()) return list('Найдено', ZP.findChannels(all, query));
     var fav = all.filter(function (c) { return settings.tvFav[c.name]; });
     if (group === '★ Избранное') return list(group, fav);
     if (group === 'Все' && fav.length) list('★ Избранное', fav);
-    // по 60 плиток: у слабого телевизора сотни плиток сразу тормозят
-    var rest = all.filter(function (c) { return group === 'Все' || c.group === group; });
-    list(group, rest.slice(0, limit));
-    if (rest.length > limit) {
-      var more = el('div', 'btns');
-      button(more, 'morech', 'Показать ещё (' + (rest.length - limit) + ')', false, function () { limit += 60; ui.redraw(); });
-      main.appendChild(more);
-    }
+    list(group, all.filter(function (c) { return group === 'Все' || c.group === group; }));
   };
-  var limit = 60;
 
   function showBar() {
     var bar = $('#tv .btns');
@@ -101,6 +101,7 @@
         msg.textContent = 'Слабая связь — качество: ' + cur.label;
       });
       msg.textContent = '';
+      $('#tv .epg').textContent = airText(c, cur.id); // у каждого сдвига своя программа
       open.player = ZP.createPlayer(box);
       open.player.open(cur.url, 0, {onBuffer: watchdog, onError: function () {
         msg.textContent = 'Канал сейчас недоступен' + (c.variants.length > 1 ? ' — попробуйте другой вариант' : '');
