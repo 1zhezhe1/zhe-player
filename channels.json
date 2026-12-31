@@ -1,5 +1,5 @@
 [
-{"name": "Первый канал", "group": "Основные", "logo": "https://smotret.tv/images/logo-pervyj-kanal.svg", "streams": []},
+{"name": "Первый канал", "group": "Основные", "logo": "https://smotret.tv/images/logo-pervyj-kanal.svg", "streams": ["https://ok.ru/video/16846131240559", "https://ok.ru/video/17803677670918"]},
 {"name": "Россия 1", "group": "Основные", "logo": "https://smotret.tv/images/logo-rossiya-1.svg", "streams": []},
 {"name": "ТНТ", "group": "Основные", "logo": "https://smotret.tv/images/logo-tnt.svg", "streams": []},
 {"name": "РЕН ТВ", "group": "Основные", "logo": "https://smotret.tv/images/logo-ren-tv.svg", "streams": []},

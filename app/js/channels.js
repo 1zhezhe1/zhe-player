@@ -7,7 +7,9 @@
     return (Array.isArray(list) ? list : []).filter(function (c) { return c && c.name; }).map(function (c) {
       var variants = (c.streams || []).map(function (s, n) {
         var v = typeof s === 'string' ? {url: s} : s;
-        return {url: v && v.url, label: (v && v.label) || 'вариант ' + (n + 1)};
+        // страница видео OK — это не поток: открываем её встроенный плеер
+        var ok = String((v && v.url) || '').match(/^https?:\/\/(?:www\.)?ok\.ru\/(?:video|live)\/(\d+)/);
+        return {url: ok ? 'https://ok.ru/videoembed/' + ok[1] + '?autoplay=1' : v && v.url, embed: !!ok, label: (v && v.label) || 'вариант ' + (n + 1)};
       }).filter(function (v) { return /^https?:\/\//.test(v.url || ''); });
       return {name: c.name, group: c.group || 'Разное', logo: c.logo || '', variants: variants};
     });

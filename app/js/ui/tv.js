@@ -61,9 +61,24 @@
     var saved = ui.store.settings().tvVariant[c.name];
     var cur = c.variants.filter(function (v) { return v.url === saved; })[0] || c.variants[0];
     open = {back: document.activeElement.dataset.key, player: null};
-    var play = function () {
+    var stop = function () {
       if (open.player) open.player.close();
+      open.player = null;
+    };
+    var play = function () {
+      stop();
       msg.textContent = '';
+      if (cur.embed) {
+        // пульт остаётся у приложения: чужой плеер фокус не получает
+        var frame = el('iframe');
+        frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+        frame.allow = 'autoplay; fullscreen; encrypted-media';
+        frame.tabIndex = -1;
+        frame.src = cur.url;
+        box.insertBefore(frame, box.firstChild);
+        open.player = {close: function () { box.removeChild(frame); }};
+        return;
+      }
       open.player = ZP.createPlayer(box);
       open.player.open(cur.url, 0, {onError: function () {
         msg.textContent = 'Канал сейчас недоступен' + (c.variants.length > 1 ? ' — попробуйте другой вариант' : '');
